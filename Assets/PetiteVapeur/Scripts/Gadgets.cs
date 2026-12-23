@@ -20,6 +20,11 @@ namespace PetiteVapeur
         static Vector3 V(float x, float y, float z) => new(x, y, z);
         float Ox => table * Stage.Pitch;
 
+        /// La cloche dorée, récompense de chaque défi.
+        public static Transform Bell(Transform root, Vector3 at) { var one = Vector3.one; var bell = Models.Node("Cloche dorée", root, at); Models.Part(bell, Shapes.Lathe(40, 0, 0, .3f, 0, .31f, .025f, .27f, .03f, .255f, .12f, .19f, .23f, .08f, .285f, 0, .29f), Art.Gold, default, one); Models.Part(bell, Shapes.Ball, Art.Gold, V(0, .33f, 0), one * .05f); return bell; }
+        /// Nombre de cloches dorées d'une recette.
+        public static int Bells(int level) { int n = 0; for (int k = 0; k < Levels.All[level].tables.Length; k++) foreach (var _ in For(level, k)) n++; return n; }
+
         // ---------- où sont les défis ----------
         public static IEnumerable<Gadget> For(int level, int k)
         {
@@ -137,7 +142,7 @@ namespace PetiteVapeur
                     var stick = Models.Node("Ce qui fait l'ombre", g, V(.1f, 0, 1.55f)); Food.Stick(stick, theme, V(-.7f, .5f, 0), V(.7f, 1.0f, 0)); foreach (float x in new[] { -.42f, .42f }) Models.Part(stick, Shapes.Cylinder(.02f, .02f, .73f + x * .36f, 10), Art.Brass, V(x, 0, 0), one); lampA = Kitchen.Beam(root, at + V(-1.25f, .7f, 0), V(3.5f + Ox, .8f, 0), "FF9430", 58); lampB = Kitchen.Beam(root, at + V(1.25f, .7f, 0), V(5.8f + Ox, 1.5f, 0), "4C8CFF", 58); break;
             }
             Kitchen.Tag(g, Kitchen.NearLayer); if (moving && moving.parent == root) Kitchen.Tag(moving, Kitchen.WallLayer);
-            bell = Models.Node("Cloche dorée", root, prize); Models.Part(bell, Shapes.Lathe(40, 0, 0, .3f, 0, .31f, .025f, .27f, .03f, .255f, .12f, .19f, .23f, .08f, .285f, 0, .29f), Art.Gold, default, one); Models.Part(bell, Shapes.Ball, Art.Gold, V(0, .33f, 0), one * .05f); Kitchen.Tag(bell, prize.z < -1 ? Kitchen.NearLayer : Kitchen.WallLayer);
+            bell = Bell(root, prize); Kitchen.Tag(bell, prize.z < -1 ? Kitchen.NearLayer : Kitchen.WallLayer);
             for (int i = 0; i < 60; i++) Tick(1 / 60f, null);
         }
     }

@@ -15,8 +15,8 @@ Chaque niveau enchaîne deux ou trois tables, une illusion par table. L'étagèr
 | Action | Clavier / souris | Manette (Xbox) |
 |---|---|---|
 | Marcher, longer le mur, monter sur l'ombre | ZQSD ou flèches | Stick gauche |
-| Sauter (par-dessus les vides et les insectes ; retomber à côté d'une fourmi la renverse) | Espace | A |
-| Tourner le plateau proche (un cran), renverser les insectes proches (bouffée) | V | B |
+| Sauter (par-dessus les insectes ; retomber à côté d'une fourmi la renverse) | Espace | A |
+| Bouffée, à garder enfoncée : tourner le plateau ou gonfler le pain jusqu'au chemin, renverser les insectes proches | V | B |
 | Attaquer : jet brûlant droit devant | X | X (Carré) |
 | Tourner la vue | Glisser la souris, A / E | Stick droit |
 | Vue d'ensemble / vue rapprochée | Molette ou C | Y |
@@ -67,6 +67,8 @@ L'objet posé sur le plateau est celui qui sort du mur : une pile de crêpes don
 | Dîner | 2 | **Deux lampes** : l'orange, puis la bleue, chacune fait sortir son bout d'escalier |
 
 **Mécaniques**
+- **Pains** (grand déjeuner) : garder V les gonfle ; trop gros, ils éclatent et redeviennent petits. L'un d'eux retombe avec le temps ; deux pains reliés par un tuyau : l'un gonfle, l'autre se dégonfle.
+- **Sucre** (goûter) : garder X le fait fondre ; trop fondu, un bloc neuf le remplace. Le réchaud fait couler un pont de caramel.
 - **Second chemin** : un autre cran du plateau construit un passage vers l'étagère du sucre.
 - **Minuteur** (rouge et blanc) : le plateau revient tout seul à son départ, il faut faire vite.
 - **Courroies** (rouges) : tourner un plateau en entraîne un autre, dans le même sens ou à l'envers si elle est croisée.

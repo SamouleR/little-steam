@@ -16,27 +16,27 @@ Un jeu de puzzle 3D original, fait avec Unity. Dans une cuisine réaliste, **Ani
 
 ## L'idée
 
-1. Une lampe éclaire la table et projette sur le mur l'ombre des objets posés sur les plateaux.
-2. Anis souffle à côté d'un plateau : il tourne d'un cran, et l'ombre change.
-3. Quand l'ombre est bien orientée, de la vraie nourriture sort du mur : tartines, pain, sucres d'orge ou bougies.
-4. Anis monte dessus, saute par-dessus les vides et rejoint la table suivante, puis sa tasse.
+1. Une lampe éclaire la table et projette sur le mur l'ombre de ce qui est posé dessus.
+2. Anis change cette ombre avec sa vapeur : elle tourne un plateau, gonfle des petits pains ou fait fondre du sucre.
+3. Quand l'ombre est bien orientée, de la vraie nourriture sort du mur : tartines, brioche, sucre glacé ou bougies.
+4. Anis monte dessus, sur un chemin sans aucun vide, et rejoint la table suivante, puis sa tasse.
 
 ![Les quatre recettes](docs/recettes.jpg)
 
 ## Ce qu'il y a dans le jeu
 
-| Recette | Moment | Ce qui sort du mur |
-|---|---|---|
-| 1. Le petit-déjeuner | 8 h | Tartines grillées, crêpes |
-| 2. Le grand déjeuner | 12 h 30 | Baguette, fromages |
-| 3. L'heure du goûter | 16 h 30 | Sucres d'orge, macarons |
-| 4. Le dîner aux lampes | 20 h 30 | Cierges et bougies |
+| Recette | Moment | Sa mécanique | Ce qui sort du mur |
+|---|---|---|---|
+| 1. Le petit-déjeuner | 8 h | **L'ombre qui tourne** : orienter un plateau, puis battre le minuteur | Tartines grillées, crêpes |
+| 2. Le grand déjeuner | 12 h 30 | **Les pains qui gonflent** : garder V. L'un se dégonfle avec le temps, d'autres sont reliés | Brioche dorée |
+| 3. L'heure du goûter | 16 h 30 | **Le sucre qui fond** : garder X, juste assez. Le caramel coule et durcit en pont | Sucre glacé, caramel |
+| 4. Le dîner aux lampes | 20 h 30 | **Tout accorder** : lampe, courroies, manivelle, minuteur | Cierges et bougies |
 
 - **Onze tables**, chacune avec son illusion d'ombre. Toutes les recettes sont ouvertes dès le début.
 - **Une flèche blanche** au sol montre toujours où aller, mais jamais combien de fois souffler.
-- **Des mécanismes** : minuteur, courroies qui entraînent un autre plateau, lampe sur rail, manivelle qui déplace une étagère.
+- **Une mécanique par recette**, qui se complique de table en table.
 - **Quatre petites bêtes** : la fourmi, le scarabée, la guêpe et la souris voleuse.
-- **À trouver** : trois sucres et des éclats d'or par recette, et huit défis facultatifs à cloche dorée.
+- **À trouver** : trois sucres et des éclats d'or par recette, et huit défis facultatifs à cloche dorée. Les cloches et les éclats trouvés sont comptés en bas des menus.
 - **Quatre surprises** cachées, une par recette.
 
 ![Le menu : quatre recettes et le livre](docs/menu.jpg)
@@ -56,7 +56,7 @@ Souffler deux fois à côté de l'œuf (recette 1), de la cocotte (recette 2), d
 |---|---|---|
 | Marcher | ZQSD ou flèches | Stick gauche |
 | Sauter | Espace | A |
-| Bouffée : tourner un plateau, renverser un insecte | V | B |
+| Bouffée, à garder enfoncée : tourner un plateau, gonfler un pain, renverser un insecte | V | B |
 | Jet brûlant : chasser un insecte | X | X |
 | Tourner la vue | Glisser la souris, A / E | Stick droit |
 | Changer de vue | Molette ou C | Y |
@@ -80,7 +80,7 @@ La scène paraît vide avant la lecture, c'est normal : toute la cuisine est con
 
 Unity 6, URP, Input System et UI Toolkit. Les modèles 3D, les textures, les sons, la musique et les lettres sont fabriqués par le code du projet : aucun modèle ni son acheté ou téléchargé.
 
-![Anis suit la flèche vers le prochain saut](docs/saut.jpg)
+![Anis suit la flèche](docs/saut.jpg)
 
 ### Du plateau au chemin
 
@@ -90,7 +90,7 @@ Le calcul de l'ombre et le chemin praticable viennent de la même formule, dans 
 
 | Fichier | Rôle |
 |---|---|
-| `Levels.cs` | Les quatre recettes : tables, plateaux, vides, étagères, sucres, insectes |
+| `Levels.cs` | Les quatre recettes : tables, plateaux, pains, sucres à fondre, étagères, sucres, insectes |
 | `Stage.cs` | Ombres, chemins, sauts et mécanismes |
 | `Game.cs` | Règles du jeu, déplacements d'Anis, fin de recette |
 | `Guide.cs` | La flèche blanche au sol |
@@ -109,7 +109,7 @@ Le calcul de l'ombre et le chemin praticable viennent de la même formule, dans 
 
 - chaque énigme a une solution, et un robot finit les quatre recettes ;
 - un autre les finit en suivant **seulement la flèche** ;
-- les huit défis, les surprises, les vides à sauter et les menus sont essayés aussi.
+- les huit défis, les surprises, les chemins sans vide, les pains, le sucre et les menus sont essayés aussi.
 
 `node Travail/outils/sauts.js 1` vérifie en plus qu'aucune énigme ne se contourne en sautant.
 

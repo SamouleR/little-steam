@@ -165,7 +165,7 @@ namespace PetiteVapeur
             if (Mode == Mode.Playing && !ui.Busy && !Touring)
             {
                 Holding = kb != null && kb.vKey.isPressed || gp != null && gp.buttonEast.isPressed;
-                if (kb != null && kb.spaceKey.wasPressedThisFrame || gp != null && gp.buttonSouth.wasPressedThisFrame) Jump(); if (kb != null && kb.vKey.wasPressedThisFrame || gp != null && gp.buttonEast.wasPressedThisFrame) wantPuff = true; if (!Holding && !wantPuff) { } else if (wantPuff && Blow() || !Holding) wantPuff = false; if (kb != null && kb.xKey.wasPressedThisFrame || gp != null && gp.buttonWest.wasPressedThisFrame) Jet();
+                if (kb != null && kb.spaceKey.wasPressedThisFrame || gp != null && gp.buttonSouth.wasPressedThisFrame) Jump(); if (kb != null && kb.vKey.wasPressedThisFrame || gp != null && gp.buttonEast.wasPressedThisFrame) wantPuff = true; if (!Holding && !wantPuff) { } else if (wantPuff && Blow() || !Holding) wantPuff = false; var hot = Board?.Near(feet); bool jet = kb != null && kb.xKey.isPressed || gp != null && gp.buttonWest.isPressed, tap = kb != null && kb.xKey.wasPressedThisFrame || gp != null && gp.buttonWest.wasPressedThisFrame; if (tap) { sated = null; Jet(); if (Melts(hot)) sated = null; } else if (!jet) sated = null; else if (Melts(hot) && sated != hot && !hot.Busy) { if (hot.built || hot.tool == Tool.Crank) sated = hot; else Jet(); } // X maintenu : le sucre fond jusqu'à ce que le chemin sorte
                 if (kb != null && kb.rKey.wasPressedThisFrame) ui.Fade(() => Play(Index));
             }
             float dt = Mathf.Min(.05f, Time.deltaTime); Step(dt / 2); Step(dt / 2); Sfx.Blowing = Blowing && Mode == Mode.Playing;
@@ -288,7 +288,7 @@ namespace PetiteVapeur
         /// Les cloches dorées des défis : chacune rend une bouffée de vapeur.
         void Bells()
         {
-            foreach (var g in Board.gadgets) if (!g.won && Reach(g.prize, .5f)) { g.won = true; Lives = Mathf.Min(9, Lives + 1); Sfx.Arpeggio(.08f, .7f, .42f, 523, 659, 784, 1047, 1319, 1568); Burst(g.prize + Vector3.up * .3f, 40, Palette.Gold); kitchen.Cheer(g.table, g.prize.x - g.table * Stage.Pitch, 1.2f); rig.Kick(.6f); ui.Hud(true); }
+            foreach (var g in Board.gadgets) if (!g.won && Reach(g.prize, .5f)) { g.won = true; if (!Manual) Prefs.Ring(Index, Board.gadgets.IndexOf(g)); Lives = Mathf.Min(9, Lives + 1); Sfx.Arpeggio(.08f, .7f, .42f, 523, 659, 784, 1047, 1319, 1568); Burst(g.prize + Vector3.up * .3f, 40, Palette.Gold); kitchen.Cheer(g.table, g.prize.x - g.table * Stage.Pitch, 1.2f); rig.Kick(.6f); ui.Hud(true); }
         }
         bool Reach(Vector3 at, float r) => Mode == Mode.Playing && Stage.Flat(at, feet) < r && (Mathf.Abs(at.y - feet.y) < .7f || Hop > 0 && Mathf.Abs(at.y - feet.y - Hop) < .7f);
         readonly List<Item> flying = new();
@@ -327,8 +327,10 @@ namespace PetiteVapeur
             get
             {
                 var trick = Board?.Trick(feet); if (trick != null) return trick.Tip(feet); var p = Board?.Near(feet); if (p == null) return ""; if (p.tool == Tool.Lamp) return "Souffler pour faire glisser la lampe"; bool belt = Board.Linked(p);
+                if (Melts(p)) return p.tool == Tool.Crank ? "Jet brûlant : le caramel coule et durcit en pont" : belt ? "Jet brûlant : la chaleur passe aussi dans le sucre voisin" : "Garder la touche : le sucre fond jusqu'au chemin";
+                if (p.Make == Make.Bread) return Board.Of(p).timed == p.index ? "Gonfle ce pain en dernier : il se dégonfle, fais vite" : belt ? "Garder la touche : l'un gonfle, l'autre se dégonfle" : "Garder la touche : le pain gonfle, et son ombre aussi";
                 if (p.tool == Tool.Crank) return belt ? "Souffler : l'étagère rouge bouge, et la courroie tourne un plateau" : "Souffler pour déplacer l'étagère rouge";
-                if (Board.Of(p).timed == p.index) return Index == 0 ? "Souffle jusqu'à voir le chemin, puis fais vite : le minuteur tourne" : "Souffler, puis faire vite : le minuteur ramène le plateau"; if (Index == 0) return "Souffle pour tourner le plateau : son ombre doit faire un chemin"; return belt ? "Souffler : la courroie entraîne un autre plateau" : "Souffler pour tourner le plateau";
+                if (Board.Of(p).timed == p.index) return Index == 0 ? "Souffle jusqu'à voir le chemin, puis fais vite : le minuteur tourne" : "Souffler, puis faire vite : le minuteur ramène le plateau"; if (Index == 0) return "Garde la touche enfoncée : le plateau tourne jusqu'au chemin"; return belt ? "Souffler : la courroie entraîne un autre plateau" : "Souffler pour tourner le plateau";
             }
         }
         /// Au pied du mur alors qu'une ombre part d'assez bas pour monter.
@@ -372,17 +374,33 @@ namespace PetiteVapeur
         {
             if (Mode != Mode.Playing || Touring || endT > 0 || cool > 0 || drop >= 0 || arc >= 0) return false; cool = .55f; Sfx.Steam(); rig.Kick(.3f);
             for (int i = 0; i < 70; i++) Emit(steamFx, feet + Vector3.up * Rnd(.3f, .6f), Quaternion.Euler(0, i / 70f * 720, 0) * new Vector3(0, Rnd(.05f, 1), Rnd(1.2f, 4.4f)), Rnd(.45f, 1), Rnd(.8f, 1.9f), Mist);
-            var plate = Board.Near(feet); if (plate != null) { Board.Press(plate); if (!Manual) Prefs.Learn("vent"); for (int i = 0; i < 3; i++) Sfx.Note(new[] { 196f, 261, 330 }[i], i * .12f, .4f, .3f, Wave.Triangle); }
+            var plate = Board.Near(feet); if (plate != null && !Melts(plate)) Spin(plate);
             var trick = Board.Trick(feet); if (trick != null && (plate == null || Stage.Flat(trick.at, feet) < Stage.Flat(plate.at, feet)) && trick.Press()) { for (int i = 0; i < 3; i++) Sfx.Note(new[] { 330f, 415, 523 }[i], i * .09f, .35f, .28f, Wave.Triangle); if (trick.kind == PetiteVapeur.Trick.Mist) for (int i = 0; i < 40; i++) Emit(steamFx, trick.prize + new Vector3(Rnd(-2, -.7f), Rnd(-.4f, .1f), Rnd(-.4f, 0)), new Vector3(Rnd(-.3f, .3f), Rnd(-.1f, .3f), Rnd(-.2f, .1f)), Rnd(.4f, .8f), Rnd(1, 2), Mist); }
             if (Secret != null && Secret.Blow(feet)) Reveal();
             foreach (var f in foes) if (!f.Gone && Stage.Flat(f.t.position, feet) < 1.9f && Mathf.Abs(f.At.y - feet.y) < 1.8f) { if (!Manual) Prefs.Learn("ant"); f.Stun(feet, stunTime); Sfx.Note(700, .05f, .15f, .3f, Wave.Triangle); }
             return true;
         }
         /// Touche gardée enfoncée : Anis souffle sans s'arrêter, même en marchant. Les petites bêtes restent renversées ; un plateau ne tourne qu'à l'appui.
-        public bool Holding, Blowing; bool wantPuff; float blastT;
+        /// Ce mécanisme fond au jet brûlant au lieu d'obéir à la bouffée.
+        public bool Melts(Stage.Plate p) => p != null && (p.Make == Make.Sugar || p.tool == Tool.Crank && Board.Of(p).caramel);
+        /// Le bon geste devant ce mécanisme : bouffée, ou jet sur du sucre.
+        public bool Use() => Melts(Board?.Near(feet)) ? Jet() : Blow();
+        void Fuse(Stage.Plate p)
+        {
+            Board.Press(p); if (!Manual) Prefs.Learn("vent"); Sfx.Arpeggio(.07f, .25f, .3f, 1319, 1047, 784, 523); for (int i = 0; i < 22; i++) Emit(steamFx, p.at + new Vector3(Rnd(-.7f, .7f), Rnd(.3f, 1.5f), Rnd(-.4f, .4f)), Vector3.up * Rnd(.3f, 1), Rnd(.3f, .6f), Rnd(.8f, 1.6f), Mist); for (int i = 0; i < 10; i++) Emit(steamFx, p.at + new Vector3(Rnd(-.7f, .7f), Rnd(.5f, 1.4f), Rnd(-.4f, .1f)), new Vector3(Rnd(-.3f, .3f), Rnd(-.6f, -.1f), Rnd(-.3f, .1f)), Rnd(.06f, .12f), Rnd(.4f, .8f), new Color(1, .72f, .36f, .8f));
+        }
+        void Spin(Stage.Plate p) { Board.Press(p); if (!Manual) Prefs.Learn("vent"); for (int i = 0; i < 3; i++) Sfx.Note(new[] { 196f, 261, 330 }[i], i * .12f, .4f, .3f, Wave.Triangle); }
+        /// Bouffée tenue devant un mécanisme : il avance cran après cran, et s'arrête dès qu'un chemin sort du mur. Relâcher et reprendre pour continuer.
+        Stage.Plate spun; float spinT; bool spinDone; const float SpinWait = .4f;
+        void Keep(float dt)
+        {
+            var p = Board.Near(feet); var trick = Board.Trick(feet); if (trick != null && p != null && Stage.Flat(trick.at, feet) < Stage.Flat(p.at, feet)) p = null; if (p != spun) { spun = p; spinT = SpinWait; spinDone = false; } if (p == null || spinDone || Melts(p)) return;
+            foreach (var o in Board.tools) if (o.table == p.table && o.Busy) { spinT = SpinWait; return; } if (p.tool == Tool.Plate && p.built) { spinDone = true; return; } if (Still < .1f) { spinT = SpinWait; return; } if ((spinT -= dt) > 0) return; spinT = SpinWait; Spin(p);
+        }
+        Stage.Plate sated; public bool Holding, Blowing; bool wantPuff; float blastT;
         void Blast(float dt)
         {
-            Blowing = Holding && !wantPuff && Mode == Mode.Playing && !Touring && endT == 0 && Lives > 0 && drop < 0 && arc < 0 && cool < .32f; if (!Blowing) return; cool = .3f;
+            Blowing = Holding && !wantPuff && Mode == Mode.Playing && !Touring && endT == 0 && Lives > 0 && drop < 0 && arc < 0 && cool < .32f; if (!Holding) { spun = null; spinDone = false; } if (!Blowing) return; cool = .3f; Keep(dt);
             for (int i = 0; i < 2; i++) Emit(steamFx, feet + Vector3.up * (Hop + Rnd(.25f, .6f)), Quaternion.Euler(0, Rnd(0, 360), 0) * new Vector3(0, Rnd(.05f, .9f), Rnd(1.6f, 4.2f)), Rnd(.4f, .85f), Rnd(.6f, 1.2f), MistThin);
             if ((blastT -= dt) > 0) return; blastT = .08f; foreach (var f in foes) if (!f.Gone && Stage.Flat(f.t.position, feet) < 1.9f && Mathf.Abs(f.At.y - feet.y) < 1.8f) { if (!f.Down) { Sfx.Note(700, 0, .15f, .3f, Wave.Triangle); if (!Manual) Prefs.Learn("ant"); } f.Stun(feet, stunTime); }
         }
@@ -390,7 +408,8 @@ namespace PetiteVapeur
         public bool Jet()
         {
             if (Mode != Mode.Playing || Touring || endT > 0 || drop >= 0 || arc >= 0 || jetCool > 0) return false; jetCool = JetWait; jetT = .36f; jets++; cool = Mathf.Max(cool, .3f); Sfx.Steam(); Sfx.Note(98, 0, .4f, .35f, Wave.Saw); rig.Kick(.5f);
-            Foe aim = null; float m = 3.9f; foreach (var f in foes) { var d = f.t.position - feet; d.y = 0; if (!f.Gone && d.magnitude < m && Vector3.Angle(pot.root.forward, d) < 100) { m = d.magnitude; aim = f; } } if (aim != null && m > .05f) { var d = aim.t.position - feet; d.y = 0; pot.root.rotation = Quaternion.LookRotation(d); }
+            Foe aim = null; float m = Melts(Board.Near(feet)) ? 1.7f : 3.9f; foreach (var f in foes) { var d = f.t.position - feet; d.y = 0; if (!f.Gone && d.magnitude < m && Vector3.Angle(pot.root.forward, d) < 100) { m = d.magnitude; aim = f; } } if (aim != null && m > .05f) { var d = aim.t.position - feet; d.y = 0; pot.root.rotation = Quaternion.LookRotation(d); }
+            var sweet = Board.Near(feet); if (Melts(sweet)) foreach (var g in Board.gadgets) if (g.kind == PetiteVapeur.Trick.Ice && !g.won && Stage.Flat(g.at, feet) < 3.3f && Vector3.Angle(pot.root.forward, g.at - feet) < Vector3.Angle(pot.root.forward, sweet.at - feet)) { sweet = null; break; } /* elle regarde le glaçon du défi, pas le sucre */ if (Melts(sweet) && aim == null) { var d = sweet.at - feet; d.y = 0; if (d.sqrMagnitude > .01f) pot.root.rotation = Quaternion.LookRotation(d); } if (Melts(sweet)) { jetCool = .7f; Fuse(sweet); }
             foreach (var g in Board.gadgets) if (g.Melt(feet, pot.root.forward)) { Sfx.Arpeggio(.07f, .2f, .3f, 1568, 1319, 1047, 784); for (int i = 0; i < 16; i++) Emit(steamFx, g.at + new Vector3(Rnd(-.4f, .4f), Rnd(.3f, 1.4f), Rnd(-.4f, .4f)), Vector3.up * Rnd(.4f, 1), Rnd(.3f, .6f), Rnd(.8f, 1.5f), Mist); } return true;
         }
         /// La souris chipe jusqu'à trois éclats d'or ; ils retournent à leur place, à reprendre.

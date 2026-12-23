@@ -47,6 +47,9 @@ namespace PetiteVapeur
         {
             PlayerPrefs.SetString("pv.jour" + i, System.DateTime.Now.ToString("dd/MM/yyyy")); bool best = Time(i) <= 0 || time < Time(i); I("cuisine" + i, Mathf.Max(I("cuisine" + i, 0), sugars + 1), true); I("or" + i, Mathf.Max(Flakes(i), flakes), true); if (best) F("duree" + i, time, true); PlayerPrefs.Save(); return best;
         }
+        /// Cloches dorées déjà prises dans une recette, un bit par cloche : elles restent acquises.
+        public static void Ring(int i, int n) { I("cloches" + i, I("cloches" + i, 0) | 1 << n, true); PlayerPrefs.Save(); }
+        public static int Bells(int i) { int n = 0; for (int b = I("cloches" + i, 0); b > 0; b >>= 1) n += b & 1; return n; }
         /// Conseils déjà compris : ils ne reviennent plus.
         public static int Learned(string k) => I("learn." + k, 0);
         public static void Learn(string k) => I("learn." + k, Learned(k) + 1, true);

@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace PetiteVapeur
 {
-    public enum Glyph { Sugar, Flake, Pot, Watch, Flower, Steam, Check, Left, Right }
+    public enum Glyph { Sugar, Flake, Pot, Watch, Flower, Steam, Check, Left, Right, Bell }
 
     /// Icônes dessinées au trait par le code, dans l'esprit des motifs de la vaisselle peinte.
     public class Icon : VisualElement
@@ -12,7 +12,7 @@ namespace PetiteVapeur
         readonly Glyph glyph; readonly Color ink; readonly bool on;
         public Icon(Glyph g, float size, Color c, bool filled = true)
         {
-            glyph = g; ink = c; on = filled; pickingMode = PickingMode.Ignore; style.width = style.height = size; style.flexShrink = 0; var pic = Relief.Printing ? null : g switch { Glyph.Left or Glyph.Right => Relief.Get("fleche"), Glyph.Watch => Relief.Get("montre"), Glyph.Steam => Relief.Get("fourmi"), Glyph.Flake => Resources.Load<Texture2D>("Icones/eclat"), _ => null };
+            glyph = g; ink = c; on = filled; pickingMode = PickingMode.Ignore; style.width = style.height = size; style.flexShrink = 0; var pic = Relief.Printing ? null : g switch { Glyph.Left or Glyph.Right => Relief.Get("fleche"), Glyph.Watch => Relief.Get("montre"), Glyph.Steam => Relief.Get("fourmi"), Glyph.Flake => Resources.Load<Texture2D>("Icones/eclat"), Glyph.Bell => Resources.Load<Texture2D>("Icones/cloche"), _ => null };
             if (!pic) { generateVisualContent += Draw; return; } style.width = style.height = size * 1.25f; style.backgroundImage = pic; if (g == Glyph.Left) style.scale = new Scale(new Vector2(-1, 1));
         }
         void Draw(MeshGenerationContext x)

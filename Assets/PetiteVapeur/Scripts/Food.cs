@@ -43,6 +43,13 @@ namespace PetiteVapeur
         public static void Step(Transform r, int theme, bool pile, float w, int i)
         {
             Vector3 O(float k = 1) => V(w * k, 1, .74f * k); var mid = V(0, 0, -.35f);
+            if (pile)
+            { // une marche pleine, assez large et assez haute pour toucher ses voisines : aucun jour dans le chemin
+                float full = w + .13f; void Slice(string hex, float shine, float top, float tall, float deep) => Kitchen.Block(r, Mat(hex, shine), V(0, top - tall / 2, -deep / 2 + .02f), V(full, tall, deep), .035f, i);
+                if (theme == 1) { Slice("DDA456", .22f, -.05f, .37f, .74f); Slice("B26A28", .42f, 0, .1f, .77f); for (int k = 0; k < 3; k++) Ball(r, Mat("F3DDB0", .1f), V(w * (-.3f + k * .3f), -.001f, -.36f), V(.02f, .007f, .2f), Quaternion.Euler(0, 24, 0)); return; }
+                if (theme == 2) { var ice = Mat(Pastel[i / 2 % 6], .8f); Slice("FBF7F0", .5f, -.05f, .37f, .74f); Kitchen.Block(r, ice, V(0, -.045f, -.365f), V(full, .09f, .77f), .035f, i); for (int k = 0; k < 4; k++) Ball(r, ice, V(w * (-.36f + k * .24f), -.09f - (k * 3 + i) % 4 * .02f, -.735f), V(.04f, .06f + (k * 3 + i) % 4 * .025f, .03f)); return; }
+                Slice(theme == 0 ? "D9A05A" : "5A2A20", .3f, -.06f, .36f, .66f);
+            }
             switch (theme * 2 + (pile ? 1 : 0))
             {
                 case 0: // tartine grillée
@@ -84,6 +91,27 @@ namespace PetiteVapeur
                 case 2: Layers(.17f, (y, e, i) => { var c = Mat(Pastel[(i + n) % 6], .42f); P(t, Once("Macaron", () => Shapes.Lathe(44, 0, 0, .7f, .02f, .97f, .16f, 1, .34f, .97f, .4f, .86f, .42f, .86f, .58f, .97f, .6f, 1, .66f, .97f, .84f, .7f, .98f, 0, 1)), c, V(0, y, 0), V(r, e, r)); P(t, Shapes.Cylinder(.93f, .93f, .14f, 40), Mat("FFF1DE", .3f), V(0, y + e * .43f, 0), V(r, e, r)); }); break;
                 default: P(t, Shapes.Lathe(44, 0, 0, r, 0, r, .05f, r * .94f, .07f, 0, .07f), Art.Brass, default); P(t, Shapes.Lathe(44, r * .93f, .06f, r * .93f, h - .03f, r * .88f, h, r * .7f, h - .012f, 0, h - .03f), Mat(n % 2 == 0 ? "F1E4C6" : "8E1A22", .45f), default); Flame(t, V(0, h - .02f, 0), .8f); break;
             }
+        }
+        public const string Toffee = "B5651D";
+        /// Colonne de petits pains dorés, collés les uns sur les autres : elle gonfle avec la vapeur.
+        public static void Buns(Transform t, float r, float h, int n)
+        {
+            int c = Mathf.Max(1, Mathf.RoundToInt(h / .27f)); float e = h / c; for (int i = 0; i < c; i++)
+            {
+                var b = N(t, "Petit pain", V(0, e * i, 0), i * 71 + n * 40); P(b, Once("Mie du pain", () => Shapes.Lathe(44, 0, 0, .8f, 0, .95f, .12f, 1, .34f, .97f, .55f, .9f, .74f)), Mat("DDA456", .22f), default, V(r, e, r)); P(b, Once("Croûte du pain", () => Shapes.Lathe(44, .985f, .42f, .985f, .56f, .92f, .76f, .76f, .91f, .5f, .985f, 0, 1)), Mat(i % 2 == 0 ? "B26A28" : "A65E22", .42f), default, V(r * 1.01f, e, r * 1.01f));
+                for (int k = 0; k < 3; k++) Ball(b, Mat("F3DDB0", .1f), V((k - 1) * r * .42f, e * .93f, 0), V(.022f, .016f, r * .34f), Quaternion.Euler(0, 24, 0)); if (i == c - 1) for (int k = 0; k < 9; k++) { float a = k * 2.4f; Ball(b, Mat("FBEFD2", .3f), V(Mathf.Cos(a) * r * (.2f + .05f * k), e * (1 - .012f * k), Mathf.Sin(a) * r * (.2f + .05f * k)), V(.016f, .01f, .024f), Quaternion.Euler(0, a * 50, 0)); }
+            }
+        }
+        /// Pain de sucre nappé de glaçage : il fond au jet brûlant.
+        public static void SugarLoaf(Transform t, float r, float h, int n)
+        {
+            var ice = Mat(Pastel[n % 6], .85f); P(t, Once("Pain de sucre", () => Shapes.Lathe(48, 0, 0, 1.08f, 0, 1.06f, .03f, .98f, .08f, .97f, .9f, .93f, .97f, .8f, 1, 0, 1)), Mat("FBF7F0", .55f), default, V(r, h, r)); P(t, Once("Glaçage", () => Shapes.Lathe(48, 1.0f, .86f, 1.03f, .9f, 1, .96f, .84f, 1, 0, 1.004f)), ice, default, V(r, h, r));
+            for (int i = 0; i < 9; i++) { float a = i * Mathf.PI * 2 / 9 + n, l = h * (.1f + .09f * ((i * 5 + n * 3) % 4)); Ball(t, ice, V(Mathf.Cos(a) * r * .97f, h * .9f - l * .5f, Mathf.Sin(a) * r * .97f), V(.036f, l * .62f, .036f)); } P(t, Shapes.Cylinder(r * 1.12f, r * 1.05f, .014f, 40), Mat("FFF4EA", .9f), default);
+        }
+        /// Dalle de caramel dur, avec des coulures figées ; le dessus est à y = 0.
+        public static void Caramel(Transform p, float w)
+        {
+            var m = Mat(Toffee, .92f); Kitchen.Block(p, m, V(0, -.06f, -.45f), V(w, .12f, .8f), .05f, 3); int c = Mathf.RoundToInt(w / .24f); for (int i = 0; i < c; i++) { float l = .07f + .055f * ((i * 7) % 5); Ball(p, m, V(-w / 2 + (i + .5f) * w / c, -.1f - l * .5f, -.83f), V(.05f, l, .045f)); } for (int i = 0; i < c / 2; i++) Ball(p, Mat("E9A84C", .95f), V(-w / 2 + (i + .7f) * w / (c / 2f), -.004f, -.3f - .07f * (i * 5 % 6)), V(.09f, .008f, .05f));
         }
         /// Baguette fine d'une énigme (celle qui projette la pente).
         public static void Stick(Transform p, int theme, Vector3 a, Vector3 c)
