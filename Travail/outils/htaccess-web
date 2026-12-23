@@ -1,0 +1,30 @@
+Options -Indexes
+DirectoryIndex index.html
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=302]
+RewriteRule \.br$ - [E=no-gzip:1,E=no-brotli:1]
+</IfModule>
+<IfModule mod_mime.c>
+RemoveType .br
+AddEncoding br .br
+</IfModule>
+<IfModule mod_headers.c>
+<FilesMatch "\.wasm\.br$">
+ForceType application/wasm
+</FilesMatch>
+<FilesMatch "\.js\.br$">
+ForceType application/javascript
+</FilesMatch>
+<FilesMatch "\.data\.br$">
+ForceType application/octet-stream
+</FilesMatch>
+<FilesMatch "\.(br|loader\.js)$">
+Header set Cache-Control "public, max-age=31536000, immutable"
+</FilesMatch>
+<FilesMatch "index\.html$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>

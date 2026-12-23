@@ -1,0 +1,4 @@
+// Petit serveur local pour essayer la version navigateur : node serveur-web.js <dossier> <port>
+const http=require("http"),fs=require("fs"),path=require("path"),root=path.resolve(process.argv[2]),T={".html":"text/html; charset=utf-8",".js":"application/javascript",".wasm":"application/wasm",".png":"image/png",".data":"application/octet-stream"};
+http.createServer((q,r)=>{let p=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!p.startsWith(root)){r.writeHead(403);return r.end()}if(p.endsWith(path.sep)||p===root)p=path.join(p,"index.html");
+fs.stat(p,(e,s)=>{if(e||!s.isFile()){r.writeHead(404);return r.end()}const br=p.endsWith(".br"),h={"Content-Type":T[path.extname(br?p.slice(0,-3):p)]||"application/octet-stream","Content-Length":s.size,"Cache-Control":"no-cache"};if(br)h["Content-Encoding"]="br";r.writeHead(200,h);fs.createReadStream(p).pipe(r)})}).listen(+process.argv[3]||8123,"127.0.0.1");

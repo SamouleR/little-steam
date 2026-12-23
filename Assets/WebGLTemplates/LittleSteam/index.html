@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Steam</title>
+<meta name="description" content="Aide Anis, la petite théière rouge, à remplir sa tasse. Tourne les plateaux : leurs ombres deviennent des chemins.">
+<link rel="icon" type="image/png" href="icone.png">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#17110d}
+#jeu{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#attente{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;box-sizing:border-box;text-align:center;font:700 20px/1.4 "Trebuchet MS",Verdana,sans-serif;color:#4a2c18;background:repeating-linear-gradient(0deg,#0000 0 60px,#cfcac2 60px 64px),repeating-linear-gradient(90deg,#fdfcfa 0 60px,#cfcac2 60px 64px);transition:opacity .5s}
+#attente.fini{opacity:0;pointer-events:none}
+#attente img{width:min(420px,76vw);height:auto}
+#barre{width:min(400px,76vw);height:22px;padding:5px;border-radius:16px;background:#6b452d;box-sizing:content-box}
+#plein{width:100%;height:100%;border-radius:11px;background:#e03024;transform-origin:left;clip-path:inset(0 100% 0 0 round 11px)}
+#texte{margin:0;padding:10px 22px;border-radius:22px;background:#fff9ec;max-width:34em}
+</style>
+</head>
+<body>
+<canvas id="jeu" tabindex="0" aria-label="Little Steam, jeu"></canvas>
+<div id="attente">
+  <img src="logo.png" alt="Little Steam, carnet d'ombres">
+  <div id="barre" role="progressbar" aria-label="Chargement"><div id="plein"></div></div>
+  <p id="texte" role="status">Chargement…</p>
+</div>
+<script>
+const jeu=document.getElementById("jeu"),attente=document.getElementById("attente"),plein=document.getElementById("plein"),barre=document.getElementById("barre"),texte=document.getElementById("texte");
+const dire=t=>{texte.textContent=t};
+function echec(t){attente.classList.remove("fini");barre.style.display="none";dire(t)}
+const tactile=matchMedia("(pointer: coarse)").matches&&!matchMedia("(any-pointer: fine)").matches;
+if(!document.createElement("canvas").getContext("webgl2"))echec("Ce navigateur ne peut pas afficher le jeu. Essaie avec Chrome, Edge ou Firefox à jour, sur un ordinateur.");
+else{
+  if(tactile)dire("Ce jeu se joue avec un clavier ou une manette. Sur un ordinateur, c'est mieux !");
+  const s=document.createElement("script");s.src="Build/{{{ LOADER_FILENAME }}}";
+  s.onerror=()=>echec("Le jeu n'a pas pu être téléchargé. Vérifie ta connexion, puis recharge la page.");
+  s.onload=()=>createUnityInstance(jeu,{
+    dataUrl:"Build/{{{ DATA_FILENAME }}}",frameworkUrl:"Build/{{{ FRAMEWORK_FILENAME }}}",codeUrl:"Build/{{{ CODE_FILENAME }}}",
+    streamingAssetsUrl:"StreamingAssets",companyName:{{{ JSON.stringify(COMPANY_NAME) }}},productName:{{{ JSON.stringify(PRODUCT_NAME) }}},productVersion:{{{ JSON.stringify(PRODUCT_VERSION) }}},
+    matchWebGLToCanvasSize:true,devicePixelRatio:Math.min(window.devicePixelRatio||1,1.5),
+    showBanner:(m,type)=>{if(type==="error")echec("Le jeu s'est arrêté à cause d'une erreur. Recharge la page pour recommencer.");console.log(m)}
+  },p=>{plein.style.clipPath=`inset(0 ${100-p*100}% 0 0 round 11px)`;if(!tactile)dire(`Chargement… ${Math.round(p*100)} %`)}
+  ).then(u=>{
+    attente.classList.add("fini");jeu.focus();
+    // le son se coupe quand on passe sur un autre onglet
+    document.addEventListener("visibilitychange",()=>{const a=u.Module&&u.Module.WEBAudio&&u.Module.WEBAudio.audioContext;if(a)document.hidden?a.suspend():a.resume()});
+  }).catch(e=>{console.error(e);echec("Le jeu n'a pas pu démarrer. Recharge la page, ou essaie avec un autre navigateur.")});
+  document.body.appendChild(s);
+}
+jeu.addEventListener("contextmenu",e=>e.preventDefault());
+</script>
+</body>
+</html>
