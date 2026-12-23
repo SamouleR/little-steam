@@ -10,9 +10,9 @@ Un jeu de puzzle 3D original, fait avec Unity. Dans une cuisine réaliste, **Ani
 
 ## Le teaser
 
-[![Aperçu animé du teaser : cliquer pour voir la vidéo](docs/teaser.gif)](docs/teaser.mp4)
+[![Aperçu animé du teaser : cliquer pour voir la vidéo](docs/teaser.gif)](https://cdn.jsdelivr.net/gh/SamouleR/little-steam@main/docs/teaser.mp4)
 
-**[Voir le teaser avec le son](docs/teaser.mp4)** (1 min 11). Tout est filmé dans le jeu : Anis, les mécanismes, les quatre petites bêtes et la tasse enfin remplie.
+**[Voir le teaser avec le son](https://cdn.jsdelivr.net/gh/SamouleR/little-steam@main/docs/teaser.mp4)** (1 min 11). Tout est filmé dans le jeu : Anis, les mécanismes, les quatre petites bêtes et la tasse enfin remplie.
 
 ## L'idée
 
