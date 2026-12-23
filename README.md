@@ -8,6 +8,12 @@ Un jeu de puzzle 3D original, fait avec Unity. Dans une cuisine réaliste, **Ani
 
 « Petite Vapeur » est l'ancien nom du jeu. Il reste dans les noms de dossiers.
 
+## Le teaser
+
+[![Aperçu animé du teaser : cliquer pour voir la vidéo](docs/teaser.gif)](docs/teaser.mp4)
+
+**[Voir le teaser avec le son](docs/teaser.mp4)** (1 min 11). Tout est filmé dans le jeu : Anis, les mécanismes, les quatre petites bêtes et la tasse enfin remplie.
+
 ## L'idée
 
 1. Une lampe éclaire la table et projette sur le mur l'ombre des objets posés sur les plateaux.
@@ -114,8 +120,8 @@ Le calcul de l'ombre et le chemin praticable viennent de la même formule, dans 
 | `Assets/PetiteVapeur` | Le jeu : scripts, matières, textures, musique, essais |
 | `Assets/WebGLTemplates` | La page de la version navigateur |
 | `Packages`, `ProjectSettings` | Réglages Unity |
-| `Travail/outils` | Petits outils : preuve des sauts, musique, version web |
-| `docs` | Les images de cette page |
+| `Travail/outils` | Petits outils : preuve des sauts, musique, version web, tournage et montage du teaser |
+| `docs` | Les images et le teaser de cette page |
 
 ## Droits
 

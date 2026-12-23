@@ -44,7 +44,9 @@ namespace PetiteVapeur
             }
             c = AudioClip.Create("note", n, 1, R, false); c.SetData(d, 0); return cache[key] = c;
         }
-        void Out(AudioClip c, float delay, float vol) { var s = pool[next++ % pool.Length]; s.clip = c; s.volume = vol; s.PlayDelayed(delay); }
+        /// Son, retard, volume : écouté par le tournage du teaser.
+        public static System.Action<AudioClip, float, float> Heard;
+        void Out(AudioClip c, float delay, float vol) { Heard?.Invoke(c, delay, vol); var s = pool[next++ % pool.Length]; s.clip = c; s.volume = vol; s.PlayDelayed(delay); }
 
         public void Note(float f, float delay = 0, float len = .4f, float vol = .4f, Wave w = Wave.Sine) => Out(Clip(f, len, w), delay, vol * SfxVol);
         public void Arpeggio(float step, float len, float vol, params float[] f) { for (int i = 0; i < f.Length; i++) Note(f[i], i * step, len, vol); }
