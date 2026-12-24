@@ -27,12 +27,12 @@ Un jeu de puzzle 3D original, fait avec Unity. Dans une cuisine réaliste, **Ani
 
 | Recette | Moment | Sa mécanique | Ce qui sort du mur |
 |---|---|---|---|
-| 1. Le petit-déjeuner | 8 h | **L'ombre qui tourne** : orienter un plateau, puis battre le minuteur | Tartines grillées, crêpes |
-| 2. Le grand déjeuner | 12 h 30 | **Les pains qui gonflent** : garder V. L'un se dégonfle avec le temps, d'autres sont reliés | Brioche dorée |
-| 3. L'heure du goûter | 16 h 30 | **Le sucre qui fond** : garder X, juste assez. Le caramel coule et durcit en pont | Sucre glacé, caramel |
-| 4. Le dîner aux lampes | 20 h 30 | **Tout accorder** : lampe, courroies, manivelle, minuteur | Cierges et bougies |
+| 1. Le petit-déjeuner | 8 h | **Apprendre les ombres** : un plateau à tourner, un grille-pain qui soulève Anis, des bols à empiler | Tartines grillées, crêpes |
+| 2. Le grand déjeuner | 12 h 30 | **Jouer avec le poids** : des pains à gonfler, une balance à équilibrer (Anis pèse aussi), un robinet à fermer à temps | Brioche dorée, plateaux de porcelaine |
+| 3. L'heure du goûter | 16 h 30 | **Changer la matière** : du sucre à fondre, des sirops qui colorent la lumière, un présentoir à coller au caramel | Sucre glacé, gelée |
+| 4. Le dîner aux lampes | 20 h 30 | **Maîtriser la lumière** : une bougie à pousser, de la cire qui garde l'ombre, une cloche d'argent qui la retourne | Cierges, bougies, cire |
 
-- **Onze tables**, chacune avec son illusion d'ombre. Toutes les recettes sont ouvertes dès le début.
+- **Douze tables, douze mécaniques** : chaque étape apporte la sienne, puis la mélange avec la précédente. Toutes les recettes sont ouvertes dès le début.
 - **Une flèche blanche** au sol montre toujours où aller, mais jamais combien de fois souffler.
 - **Une mécanique par recette**, qui se complique de table en table.
 - **Quatre petites bêtes** : la fourmi, le scarabée, la guêpe et la souris voleuse.

@@ -22,7 +22,7 @@ namespace PetiteVapeur
             dressed = i;
             for (int k = 0; k < 3; k++) { hung[k].gameObject.SetActive(i < 0); prep[k].gameObject.SetActive(i < 0); front[k] = i < 0 ? prep[k] : fronts[i][k]; }
             Art.Tiles.color = i < 0 ? tiles : Palette.Hex(theme.tile); Art.Plaster.color = i < 0 ? plaster : Palette.Hex(theme.plaster); Art.Dusk.SetColor("_EmissionColor", i < 0 ? dusk : theme.window);
-            var glowing = i < 0 ? Palette.Hex("FFD9A6") : Palette.Hex(theme.lamp); wall.color = near.color = hero.color = glowing;
+            if (copper) { copper.gameObject.SetActive(i != 3); taper.gameObject.SetActive(i == 3); } /* au dîner, la lumière est une bougie que l'on pousse */ glowing = i < 0 ? Palette.Hex("FFD9A6") : Palette.Hex(theme.lamp); wall.color = near.color = hero.color = glowing;
         }
         /// Le décor entre en scène ; now : tout de suite en place.
         public void Appear(bool now) { if (dressed < 0) return; for (int k = 0; k < 3; k++) if (now) life[dressed][k].Settle(); else life[dressed][k].Appear(.15f + k * .5f); }
@@ -31,7 +31,7 @@ namespace PetiteVapeur
         public void Live(float dt) { if (dressed >= 0) foreach (var l in life[dressed]) l.Tick(dt); }
         void OnDestroy() { if (first) return; Art.Tiles.color = tiles; Art.Plaster.color = plaster; Art.Dusk.SetColor("_EmissionColor", dusk); }
         /// Où la lampe se trouve sur son rail, table par table ; vide : au centre.
-        public System.Func<int, float> Slide;
+        public System.Func<int, float> Slide; public System.Func<int, Color?> Tint; Transform copper, taper; Color glowing = Color.white;
         public Transform Front(int k) => front[k];
         /// Débarrasse le devant d'une table quand la lampe doit y glisser.
         public void Clear(int k, bool on) { foreach (Transform t in front[k]) t.gameObject.SetActive(!on || Mathf.Abs(t.localPosition.x) > 3); }
@@ -108,7 +108,7 @@ namespace PetiteVapeur
         {
             lamp = Models.Node("Lampe", transform, PetiteVapeur.Stage.Lamp); var one = Vector3.one; var m = Models.Node("Réflecteur", lamp);
             Models.Part(m, Shapes.Lathe(56, 0, -.3f, .12f, -.28f, .3f, -.17f, .4f, .02f, .43f, .08f, .4f, .06f, .29f, -.13f, .1f, -.22f, 0, -.23f), Art.Copper, default, one, Quaternion.Euler(90, 0, 0)); Models.Part(m, Shapes.Ball, Art.Flame, V(0, 0, -.02f), one * .1f); Models.Part(m, Shapes.Ring(.42f, .02f, 360, 48), Art.Brass, V(0, 0, .07f), one, Quaternion.Euler(90, 0, 0));
-            Models.Part(m, Shapes.Lathe(48, 0, -.62f, .34f, -.62f, .34f, -.58f, .1f, -.53f, .045f, -.48f, .045f, -.36f, 0, -.36f), Art.Brass, V(0, 0, -.2f), one); Tag(m, OffLayer); foreach (var r in m.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            Models.Part(m, Shapes.Lathe(48, 0, -.62f, .34f, -.62f, .34f, -.58f, .1f, -.53f, .045f, -.48f, .045f, -.36f, 0, -.36f), Art.Brass, V(0, 0, -.2f), one); copper = m; taper = Models.Node("Bougie", lamp, V(0, -.62f, 0)); Food.Candle(taper, default, .34f); taper.gameObject.SetActive(false); Tag(taper, OffLayer); foreach (var r in taper.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off; Tag(m, OffLayer); foreach (var r in m.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
             Light Spot(string n, uint mask, bool shadow) { var l = Models.Node(n, lamp).gameObject.AddComponent<Light>(); l.type = LightType.Spot; l.spotAngle = 86; l.innerSpotAngle = 72; l.range = 40; l.color = Palette.Hex("FFD9A6"); l.shadows = shadow ? LightShadows.Soft : LightShadows.None; l.shadowNearPlane = .4f; var d = l.GetUniversalAdditionalLightData(); d.usePipelineSettings = false; l.shadowBias = .12f; l.shadowNormalBias = .1f; d.softShadowQuality = SoftShadowQuality.Medium; d.customShadowLayers = true; d.shadowRenderingLayers = WallLayer | NearLayer | HeroLayer; // tout projette une ombre, quel que soit son groupe
                 Layers(l, mask); return l; }
             wall = Spot("Lumière du mur", WallLayer, true); near = Spot("Lumière de la table", NearLayer, true); hero = Spot("Lumière d'Anis", HeroLayer, false); hero.type = LightType.Point; wall.cookie = Shade();
@@ -125,6 +125,7 @@ namespace PetiteVapeur
         {
             if (table != k) { if (table < 0 || dt == 0) { table = k; glow = 1; } else if ((glow -= dt * 4) <= 0) table = k; } else glow = Mathf.MoveTowards(glow, 1, dt * 2.2f);
             lamp.localPosition = PetiteVapeur.Stage.Lamp + Vector3.right * (Mathf.Max(0, table) * PetiteVapeur.Stage.Pitch + (Slide?.Invoke(Mathf.Max(0, table)) ?? 0)); mood = dt == 0 ? Stage ? 1 : 0 : Mathf.MoveTowards(mood, Stage ? 1 : 0, dt * 2); float g = Mathf.Clamp01(glow) * mood * (1 + .012f * Mathf.Sin(Time.time * 9) * Mathf.Sin(Time.time * 5.3f)); lamp.gameObject.SetActive(Stage);
+            { var c = Tint?.Invoke(Mathf.Max(0, table)); float e = dt == 0 ? 1 : 1 - Mathf.Exp(-dt * 6); wall.color = Color.Lerp(wall.color, c is { } v ? Color.Lerp(glowing, v, .62f) : glowing, e); near.color = Color.Lerp(near.color, c is { } u ? Color.Lerp(glowing, u, .3f) : glowing, e); }
             wall.intensity = 105 * g; near.intensity = 30 * g; hero.intensity = 1.35f * g * Mathf.Max(1, (anis + Vector3.up * .3f - lamp.position).sqrMagnitude); room.intensity = Mathf.Lerp(1.5f, theme?.room ?? .75f, mood); room.color = Color.Lerp(Palette.Hex("FFE3C0"), Palette.Hex(theme?.day ?? "C6CDE2"), mood);
             RenderSettings.ambientIntensity = 1; RenderSettings.ambientSkyColor = Color.Lerp(Palette.Hex("8C8680"), Palette.Hex(theme?.sky ?? "6A7080"), mood); RenderSettings.ambientEquatorColor = Color.Lerp(Palette.Hex("8A7F74"), Palette.Hex(theme?.side ?? "686468"), mood); RenderSettings.ambientGroundColor = Color.Lerp(Palette.Hex("6E5C4A"), Palette.Hex(theme?.ground ?? "5C4E42"), mood);
         }

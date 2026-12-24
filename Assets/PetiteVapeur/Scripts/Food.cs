@@ -73,6 +73,62 @@ namespace PetiteVapeur
                     P(r, Once("Bougie du mur", () => Shapes.Lathe(40, 0, -.34f, .47f, -.34f, .47f, -.03f, .43f, 0, .3f, -.012f, 0, -.014f)), Mat(i % 2 == 0 ? "F1E4C6" : "8E1A22", .5f), mid, O()); P(r, Shapes.Lathe(40, 0, -.42f, .5f, -.42f, .52f, -.38f, .5f, -.33f, 0, -.33f), Art.Brass, mid, O()); for (int k = 0; k < 3; k++) Ball(r, Mat(i % 2 == 0 ? "F1E4C6" : "8E1A22", .5f), V(w * (-.3f + k * .28f), -.1f - k % 2 * .05f, -.66f + (k == 1 ? -.03f : 0.03f)), V(.035f, .1f, .03f)); Flame(r, V(w * .3f, -.02f, -.08f), .7f); break;
             }
         }
+        /// Grande tartine beurrée, large de w : la plateforme du grille-pain.
+        public static void Tartine(Transform r, float w)
+        {
+            Kitchen.Block(r, Mat("9C5A26", .32f), V(0, -.085f, -.36f), V(w, .15f, .76f), .05f, 3); Kitchen.Block(r, Mat("EBC07C", .12f), V(0, -.012f, -.36f), V(w - .1f, .024f, .66f), .012f, 5); Kitchen.Block(r, Mat("F8DC6A", .6f), V(w * .1f, .006f, -.38f), V(w * .34f, .026f, .26f), .012f).localRotation = Quaternion.Euler(0, 9, 0);
+        }
+        /// Grille-pain chromé, dont le dessus arrive à top ; il est posé sur une boîte à pain s'il doit être plus haut. bread : le pain, repéré par son dessus.
+        public static void Toaster(Transform p, float top, out Transform bread, out Transform lever)
+        {
+            float h = .42f, y = top - h; var steel = Mat("C6CCD0", .86f, .85f); if (y > .06f) { Kitchen.Block(p, Mat("F1E6CC", .55f), V(0, y / 2, 0), V(1.12f, y, .74f), .06f, 2); Kitchen.Block(p, Mat("B8352B", .6f), V(0, y - .07f, 0), V(1.14f, .07f, .76f), .02f, 2); Models.Part(p, Shapes.Ball, Art.Brass, V(0, y * .5f, -.39f), One * .05f); } y = Mathf.Max(0, y);
+            foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) P(p, Shapes.Cylinder(.05f, .05f, .05f, 16), Art.Ink, V(a * .34f, y, b * .16f)); Kitchen.Block(p, steel, V(0, y + .04f + (h - .04f) / 2, 0), V(.95f, h - .04f, .5f), .09f, 0); Kitchen.Block(p, Mat("B8352B", .7f), V(0, y + .1f, 0), V(.97f, .07f, .52f), .02f); Kitchen.Block(p, Art.Ink, V(0, top - .004f, 0), V(.76f, .014f, .15f), .004f);
+            Kitchen.Block(p, Art.Ink, V(.474f, top - .2f, 0), V(.012f, .27f, .05f), .004f); lever = N(p, "Manette", V(.53f, top - .1f, 0)); Kitchen.Block(lever, Mat("1C1C1E", .6f), default, V(.13f, .06f, .17f), .02f); P(p, Shapes.Cylinder(.06f, .05f, .03f, 24), Mat("1C1C1E", .6f), V(-.28f, y + .23f, -.25f), One, Quaternion.Euler(-90, 0, 0));
+            bread = N(p, "Pain", V(0, top + .05f, 0)); Kitchen.Block(bread, Mat("A8622A", .3f), V(0, -.35f, 0), V(.7f, .7f, .1f), .035f, 1); Kitchen.Block(bread, Mat("EBC07C", .12f), V(0, -.35f, 0), V(.6f, .6f, .108f), .03f, 4);
+        }
+        /// Rouge, bleu, jaune : les trois sirops, dans l'ordre des crans.
+        public static readonly string[] Syrups = { "F0283C", "2F7BFF", "FFC21E" };
+        /// Marche en gelée, teintée comme le sirop qui la fait apparaître.
+        public static void JellyStep(Transform r, float w, string hex, int i)
+        {
+            float full = w + .13f; Kitchen.Block(r, Mat(hex, .96f), V(0, -.21f, -.35f), V(full, .42f, .76f), .06f, i); for (int k = 0; k < 3; k++) Ball(r, Mat("FFFFFF", .5f), V(w * (-.3f + k * .3f), .002f, -.2f - (k * 3 + i) % 4 * .12f), V(.022f, .012f, .022f));
+        }
+        /// Pile de gelées cannelées, au rayon et à la hauteur exacts de l'énigme.
+        public static void JellyPile(Transform t, float r, float h, string hex)
+        {
+            int c = Mathf.Max(1, Mathf.RoundToInt(h / .3f)); for (int i = 0; i < c; i++) { P(t, Once("Gelée empilée", () => Shapes.Lathe(16, 0, 0, .96f, 0, 1, .08f, .93f, .5f, .97f, .9f, .9f, 1, 0, 1)), Mat(hex, .97f), V(0, h * i / c, 0), V(r, h / c, r), Quaternion.Euler(0, i * 11, 0)); P(t, Shapes.Cylinder(.88f, .88f, .012f, 24), Mat("FFF6EC", .5f), V(0, h * (i + 1) / c - .012f, 0), V(r, 1, r)); }
+        }
+        /// Marche de cire blanche, avec ses coulures figées.
+        public static void WaxStep(Transform r, float w, int i)
+        {
+            var m = Mat("F6EBD2", .62f); float full = w + .1f; Kitchen.Block(r, m, V(0, -.09f, -.36f), V(full, .18f, .78f), .05f, i); for (int k = 0; k < 3; k++) { float l = .1f + .07f * ((i * 3 + k * 5) % 5); Ball(r, m, V(w * (-.32f + k * .32f), -.12f - l * .6f, -.72f), V(.045f, l, .04f)); }
+        }
+        /// Plateau de balance vu en ombre : porcelaine bordée d'or.
+        public static void Salver(Transform r, float w) { Kitchen.Block(r, Art.Gold, V(0, -.09f, -.36f), V(w, .12f, .76f), .04f); Kitchen.Block(r, Art.Porcelain, V(0, -.018f, -.36f), V(w - .05f, .036f, .72f), .012f); }
+        /// Balance de cuisine à plateaux suspendus. high : hauteur que rien ne dépasse. Le plateau de droite porte un pain, ou un verre sous un robinet.
+        public static void Balance(Transform g, Stage.Plate p, float high)
+        {
+            float top = high + .3f; P(g, Shapes.Lathe(48, 0, 0, .3f, 0, .32f, .04f, .26f, .08f, .1f, .14f, .06f, .24f, 0, .24f), Art.Brass, default); P(g, Shapes.Cylinder(.045f, .035f, top - .1f, 20), Art.Brass, V(0, .1f, 0)); Ball(g, Art.Gold, V(0, top + .1f, 0), One * .075f);
+            p.tr = N(g, "Fléau", V(0, top, 0)); P(p.tr, Shapes.Tube(.03f, .042f, V(-Stand.Arm, 0, 0), V(-.35f, .035f, 0), V(0, .05f, 0), V(.35f, .035f, 0), V(Stand.Arm, 0, 0)), Art.Brass, default); foreach (int s in new[] { -1, 1 }) Ball(p.tr, Art.Gold, V(s * Stand.Arm, 0, 0), One * .05f);
+            p.pans = new Transform[2]; p.chains = new Transform[6]; for (int j = 0; j < 2; j++) { p.pans[j] = N(g, "Plateau", default); P(p.pans[j], Shapes.Lathe(52, 0, -.035f, .3f, -.03f, .43f, -.01f, .45f, .01f, .43f, .01f, .3f, -.012f, 0, -.015f), j == 0 ? Art.Porcelain : Art.Copper, default); P(p.pans[j], Shapes.Ring(.44f, .012f, 360, 48), Art.Gold, V(0, .005f, 0)); for (int i = 0; i < 3; i++) p.chains[j * 3 + i] = P(g, Shapes.Cylinder(.009f, .009f, 1, 8), Art.Brass, default); }
+            p.load = N(p.pans[1], "Poids", default); if (p.Make == Make.Scale) { Buns(p.load, .4f, .36f, 1); return; }
+            P(p.pans[1], Shapes.Lathe(40, 0, 0, .3f, 0, .32f, .03f, .34f, .36f, .36f, .37f, .37f, .36f, .355f, .02f), Mat("DDEBF2", .96f), default); P(p.load, Shapes.Cylinder(.325f, .325f, 1, 36), Mat("6FC3EE", .95f), default);
+            float y = high + .5f; var from = V(Stand.Arm, y, .75f); P(g, Shapes.Lathe(36, 0, 0, .2f, 0, .21f, .05f, .08f, .09f, 0, .09f), Art.Copper, V(Stand.Arm, 0, .75f)); P(g, Shapes.Tube(.05f, .05f, V(Stand.Arm, .05f, .75f), V(Stand.Arm, y * .5f, .75f), from, V(Stand.Arm, y + .1f, .6f), V(Stand.Arm, y + .12f, .3f), V(Stand.Arm, y + .08f, .06f), V(Stand.Arm, y - .06f, 0)), Art.Copper, default); p.lever = N(g, "Robinet", from + V(0, .12f, 0)); P(p.lever, Shapes.Cylinder(.03f, .03f, .12f, 12), Art.Brass, default); P(p.lever, Shapes.Tube(.035f, .035f, V(-.2f, .13f, 0), V(.2f, .13f, 0)), Art.Enamel, default); P(p.lever, Shapes.Tube(.035f, .035f, V(0, .13f, -.2f), V(0, .13f, .2f)), Art.Enamel, default);
+            p.stream = N(g, "Eau", V(Stand.Arm, y - .07f, 0)); P(p.stream, Shapes.Cylinder(.035f, .045f, 1, 14), Mat("8AD2F5", .95f), V(0, -1, 0)); p.stream.gameObject.SetActive(false);
+        }
+        /// Tourniquet à sirops : celui qui est devant la lampe la colore.
+        public static Transform Syrup(Transform g)
+        {
+            P(g, Shapes.Lathe(48, 0, 0, .5f, 0, .52f, .03f, .3f, .06f, 0, .06f), Art.Brass, default); var t = N(g, "Tourniquet", V(0, .06f, 0)); P(t, Shapes.Cylinder(.5f, .5f, .035f, 48), Art.Wood, default); P(t, Shapes.Cylinder(.02f, .02f, .62f, 12), Art.Brass, default); Ball(t, Art.Gold, V(0, .64f, 0), One * .045f);
+            for (int i = 0; i < 3; i++) { var b = N(t, "Sirop", Quaternion.Euler(0, i * 120, 0) * V(0, .035f, -.29f)); P(b, Once("Bouteille de sirop", () => Shapes.Lathe(32, 0, 0, .13f, 0, .15f, .02f, .15f, .26f, .13f, .32f, .05f, .4f, .045f, .5f, .055f, .51f, .055f, .53f, 0, .53f)), Mat(Syrups[i], .97f), default); P(b, Shapes.Cylinder(.04f, .035f, .07f, 16), Mat("B98A54", .2f), V(0, .52f, 0)); P(b, Shapes.Cylinder(.153f, .153f, .12f, 32), Mat("FFF4E0", .2f), V(0, .08f, 0)); } return t;
+        }
+        /// Cloche d'argent poli : tournée vers le mur, elle renvoie l'ombre à l'envers.
+        public static Transform Cloche(Transform g)
+        {
+            P(g, Shapes.Lathe(44, 0, 0, .42f, 0, .44f, .04f, .1f, .1f, .06f, .3f, 0, .3f), Art.Brass, default); var t = N(g, "Cloche", V(0, .72f, 0)); var up = Quaternion.Euler(78, 0, 0); P(t, Once("Cloche d'argent", () => Shapes.Lathe(64, .56f, -.02f, .58f, 0, .56f, .03f, .54f, .16f, .45f, .32f, .28f, .43f, 0, .47f)), Mat("EEF2F6", .985f, 1), default, One, up); P(t, Shapes.Cylinder(.55f, .55f, .02f, 56), Mat("F6F9FC", .99f, 1), default, One, up); P(t, Shapes.Ring(.57f, .025f, 360, 56), Art.Gold, default, One, up); Ball(t, Art.Gold, up * V(0, .52f, 0), One * .07f); return t;
+        }
+        public static void WaxPot(Transform g) { P(g, Shapes.Lathe(36, 0, 0, .2f, 0, .23f, .03f, .24f, .22f, .26f, .24f, .22f, .24f, .21f, .05f, 0, .04f), Art.Copper, default); P(g, Shapes.Cylinder(.215f, .215f, .02f, 32), Mat("F6EBD2", .8f), V(0, .18f, 0)); for (int i = 0; i < 4; i++) Ball(g, Mat("F6EBD2", .7f), Quaternion.Euler(0, i * 80, 0) * V(.245f, .16f - i % 2 * .03f, 0), V(.03f, .08f, .03f)); }
+        public static void ToffeePot(Transform g) { P(g, Shapes.Lathe(36, 0, 0, .2f, 0, .23f, .03f, .24f, .22f, .26f, .24f, .22f, .24f, .21f, .05f, 0, .04f), Art.Porcelain, default); P(g, Shapes.Cylinder(.215f, .215f, .02f, 32), Mat(Toffee, .95f), V(0, .19f, 0)); for (int i = 0; i < 4; i++) Ball(g, Mat(Toffee, .95f), Quaternion.Euler(0, i * 80, 0) * V(.245f, .15f - i % 2 * .03f, 0), V(.03f, .09f, .03f)); }
         /// Petite rangée d'aliments de plus en plus hauts, pour les défis.
         public static void Rack(Transform t, int theme, bool pile, int n)
         {

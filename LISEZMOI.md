@@ -58,22 +58,27 @@ L'objet posé sur le plateau est celui qui sort du mur : une pile de crêpes don
 | Recette | Table | Défi |
 |---|---|---|
 | Petit-déjeuner | 1 | **Gelée** : monter dessus, elle lance Anis sur l'étagère |
-| Petit-déjeuner | 2 | **Couvercle poli** : le tourner (bouffée) jusqu'à renvoyer la lumière vers le mur |
+| Petit-déjeuner | 2 | **Moulin à café** : chaque bouffée donne un tour et sort une marche de plus |
 | Grand déjeuner | 1 | **Nuage** : une bouffée au bord du vide fait un pont de vapeur, qui se dissipe |
 | Grand déjeuner | 2 | **Louche** : elle se balance, il faut monter et descendre au bon moment |
 | Goûter | 2 | **Glace** : le jet brûlant sur les glaçons fait descendre la marche (deux jets suffisent) |
 | Goûter | 3 | **Écumoire** : dans son ombre, les insectes ne voient plus Anis |
-| Dîner | 1 | **Bougie sur rail** : la pousser (bouffée) jusqu'à ce que l'ombre soit à la bonne taille |
+| Dîner | 1 | **Boîte à musique** : une bouffée la remonte, l'escalier reste sorti tant qu'elle joue |
 | Dîner | 2 | **Deux lampes** : l'orange, puis la bleue, chacune fait sortir son bout d'escalier |
 
-**Mécaniques**
-- **Pains** (grand déjeuner) : garder V les gonfle ; trop gros, ils éclatent et redeviennent petits. L'un d'eux retombe avec le temps ; deux pains reliés par un tuyau : l'un gonfle, l'autre se dégonfle.
-- **Sucre** (goûter) : garder X le fait fondre ; trop fondu, un bloc neuf le remplace. Le réchaud fait couler un pont de caramel.
-- **Second chemin** : un autre cran du plateau construit un passage vers l'étagère du sucre.
-- **Minuteur** (rouge et blanc) : le plateau revient tout seul à son départ, il faut faire vite.
-- **Courroies** (rouges) : tourner un plateau en entraîne un autre, dans le même sens ou à l'envers si elle est croisée.
-- **Lampe sur rail** : les ombres ne sont justes que si elle est à la bonne place.
-- **Moulin à manivelle** : il monte ou descend l'étagère au liseré rouge.
+**Mécaniques** (une par étape)
+- **Plateau** (petit-déjeuner 1) : V le tourne jusqu'à la bonne ombre.
+- **Grille-pain** (petit-déjeuner 2) : V baisse la manette ; monter sur la tartine avant qu'elle saute, elle soulève Anis.
+- **Bols** (petit-déjeuner 3) : V fait sauter le bol du dessus sur la pile suivante ; plus la pile est haute, plus la marche est haute.
+- **Pains** (grand déjeuner 1) : garder V, ils gonflent et leur ombre aussi ; trop gonflé, un pain éclate et redevient petit.
+- **Balance** (grand déjeuner 2) : V fait grossir le pain, son plateau descend et l'autre monte. Anis pèse aussi un peu.
+- **Robinet** (grand déjeuner 3) : V l'ouvre, l'eau alourdit la balance ; V le ferme au bon moment. Trop plein, le verre se vide.
+- **Sucre** (goûter 1) : garder X, il fond jusqu'au chemin.
+- **Sirops** (goûter 2) : V change la couleur de la lumière. Le rouge mène à la sortie, le bleu au sucre caché.
+- **Présentoir** (goûter 3) : il tourne tout seul ; X le colle au caramel, au bon moment. X encore le décolle.
+- **Bougie** (dîner 1) : V la pousse sur son rail, l'ombre bouge avec elle.
+- **Cire** (dîner 2) : quand un morceau de chemin sort, X le fige ; tourner ensuite le plateau pour faire l'autre.
+- **Cloche d'argent** (dîner 3) : V la tourne, elle retourne l'ombre.
 
 **Modifier le jeu** (`Assets/PetiteVapeur/Scripts`)
 - `Levels.cs` : les tables, plateaux, ustensiles, étagères et sucres. Au cran 0, tous les mécanismes donnent la solution ; `Or(n)` est le cran du second chemin.

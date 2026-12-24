@@ -10,6 +10,10 @@ namespace PetiteVapeur
         public enum Aim { None, Tool, Near, Foot, Path, Next }
         /// Ce que montre la flèche ; sa direction ; la distance jusqu'au prochain vide à sauter (99 : aucun).
         public Aim To { get; private set; } public Vector3 Way { get; private set; } public float Edge { get; private set; } = 99; public Stage.Plate Tool { get; private set; }
+        /// Elle est sur la tartine : il faut attendre qu'elle saute.
+        public bool Waiting { get; private set; }
+        /// C'est le moment d'agir sur le mécanisme montré : tout de suite, sauf s'il avance tout seul et n'est pas encore au bon cran.
+        public bool Now => Tool != null && !Tool.Busy && (!Tool.run || Tool.notch % Tool.count == 0);
         readonly Game g; readonly Transform root; readonly Transform mark; float size;
         Stage b; List<Vector2> path; int pathK = -1, pathV = -1, at, zone; bool own; float wait, look, yaw, time, reach; int[] plan; int planKey = -1;
 
@@ -30,12 +34,20 @@ namespace PetiteVapeur
         void Think(float dt)
         {
             var f = g.Feet; int k = b.Zone(f.x); float ox = k * Stage.Pitch, x = f.x - ox; bool high = f.y > .05f, last = k == b.L.tables.Length - 1; var t = b.L.tables[k]; var e = Stage.Exit(t); Edge = 99; wait -= dt; if (k != zone) { zone = k; Tool = null; planKey = -1; }
-            if (!b.Ready(k)) { path = null; pathK = -1; Seek(k, f, high); return; }
+            Waiting = false; if (!b.Ready(k)) { path = null; pathK = -1; Seek(k, f, high); return; }
             Tool = null; if (high && !last && Mathf.Abs(f.y - e.y) < .1f && x > t.shelves[0][0]) { To = Aim.Next; Way = Vector3.right; reach = 9; return; }
-            if (pathK != k || pathV != b.Version || own && !high) { path = Stage.Route(b.L, k, b.Fixed(k), last ? e.x : Stage.Edge - .05f, e.y); pathK = k; pathV = b.Version; own = false; at = -1; } if (path == null) { To = Aim.None; return; }
+            var lifts = b.Toasters(k); bool moves = b.plates.Exists(p => p.table == k && p.Slides); var ground = moves ? Stage.Solved(b.L, k) : b.Fixed(k);
+            if (lifts.Count > 0)
+            {
+                if (b.Riding) { To = Aim.Path; Way = Vector3.zero; Waiting = true; return; } if (pathK != k || own && !high) { path = Stage.Route(b.L, k, ground, last ? e.x : Stage.Edge - .05f, e.y); pathK = k; own = false; at = -1; } if (path == null) { To = Aim.None; return; }
+                int here = high ? Here(x, f.y) : 0, ride = -1; for (int i = Mathf.Max(0, here); i < path.Count - 1 && ride < 0; i++) if (Stage.Rides(path[i], path[i + 1])) ride = i; Stage.Plate next = null; if (ride >= 0) foreach (var p in lifts) if (path[ride].x > p.s.From && path[ride].x < p.s.To) next = p;
+                if (next != null && next.clock <= 0) { Tool = lifts[0]; foreach (var p in lifts) if (Stage.Flat(p.at, f) < Stage.Flat(Tool.at, f)) Tool = p; if (high) { To = Aim.Tool; Way = Vector3.right; reach = 9; } else if (b.Near(f) is { } n && n.Make == Make.Toast && Stage.Flat(n.at, f) < Stage.Reach - .08f) { Tool = n; To = Aim.Near; Way = Vector3.zero; } else { To = Aim.Tool; Steer(k, f, Tool.at, Tool); } return; } // plus de pain à prendre : il faut rebaisser la manette
+                if (next != null && high && Mathf.Abs(path[ride].x - x) < .1f && Mathf.Abs(path[ride].y - f.y) < .13f) { at = ride; To = Aim.Path; Way = Vector3.zero; Waiting = true; return; }
+            }
+            else if (pathK != k || !moves && pathV != b.Version || own && !high) { path = Stage.Route(b.L, k, ground, last ? e.x : Stage.Edge - .05f, e.y); pathK = k; pathV = b.Version; own = false; at = -1; } if (path == null) { To = Aim.None; return; }
             if (high)
             {
-                at = Here(x, f.y); if (at < 0 && wait <= 0) { wait = .25f; var r = Stage.Route(b.L, k, b.Fixed(k), last ? e.x : Stage.Edge - .05f, e.y, false, new Vector2(x, f.y)); if (r != null) { path = r; own = true; at = 0; } }
+                at = Here(x, f.y); if (at < 0 && wait <= 0) { wait = .25f; var r = Stage.Route(b.L, k, ground, last ? e.x : Stage.Edge - .05f, e.y, false, new Vector2(x, f.y)); if (r != null) { path = r; own = true; at = 0; } }
                 if (at < 0) { To = Aim.None; return; }
             }
             else
@@ -53,8 +65,8 @@ namespace PetiteVapeur
         {
             var t = b.L.tables[k]; var all = new List<Stage.Plate>(); int key = k + 1; foreach (var p in b.tools) if (p.table == k) { all.Add(p); key = key * 8 + (p.notch % p.count + p.count) % p.count; }
             if (key != planKey) { planKey = key; plan = Stage.Plan(t, all.ConvertAll(p => p.notch).ToArray()); }
-            if (plan == null || all.TrueForAll(p => plan[p.index] == 0)) { To = Aim.None; Tool = null; return; } // tout tourne encore : un instant
-            if (Tool == null || plan[Tool.index] == 0) { Tool = null; float m = 1e9f; foreach (var p in all) { float d = Stage.Flat(p.at, f) + (p.index == t.timed ? 1000 : 0); if (plan[p.index] > 0 && d < m) { m = d; Tool = p; } } wait = 0; }
+            if (plan == null || all.TrueForAll(p => plan[p.index] == 0 && !p.run)) { To = Aim.None; Tool = null; return; } // tout tourne encore : un instant
+            var state = all.ConvertAll(p => (p.notch % p.count + p.count) % p.count).ToArray(); bool Can(Stage.Plate p) => p.run || p.Make != Make.Wax && (b.WaxOf(p) == null || t.lamp == null || state[t.stands.Length] == 0) /* la bougie d'abord : sans elle, rien à figer */ && plan[p.index] > 0 && t.After(state, p.index) != null; /* une pile vide n'a rien à donner */ if (Tool == null || !Can(Tool)) { Tool = null; float m = 1e9f; foreach (var p in all) { float d = Stage.Flat(p.at, f) + (p.index == t.timed ? 1000 : 0) - (p.run && p.Make == Make.Tap ? 1000 : 0); if (Can(p) && d < m) { m = d; Tool = p; } } wait = 0; if (Tool == null) { To = Aim.None; return; } }
             if (high) { float d = Tool.at.x - f.x; To = Mathf.Abs(d) < .5f ? Aim.Near : Aim.Tool; Way = Vector3.right * (d < 0 ? -1 : 1); reach = 9; return; }
             if (b.Near(f) == Tool && Stage.Flat(Tool.at, f) < Stage.Reach - .08f) { To = Aim.Near; Way = Vector3.zero; return; }
             To = Aim.Tool; Steer(k, f, Tool.at, Tool);
@@ -88,12 +100,12 @@ namespace PetiteVapeur
             if (on && To == Aim.Near) { p = Tool.at + Vector3.up * (Top(Tool) + .6f + Mathf.Abs(Mathf.Sin(time * 3.4f)) * .16f); var c = cam - p; c.y = 0; q = Quaternion.LookRotation(Vector3.down, c); }
             else if (on && !air)
             {
-                Vector3 dir; if (To == Aim.Path) on = Along(Ahead, out p, out dir); else { dir = Quaternion.Euler(0, yaw, 0) * Vector3.forward; p = g.Feet + dir * Mathf.Clamp(reach, .75f, Ahead); } p.y += .2f;
-                var c = cam - p; c.y = 0; q = To == Aim.Path ? Quaternion.LookRotation(dir, Vector3.up + c.normalized * .8f) : Quaternion.FromToRotation(Vector3.up, (Vector3.up + c.normalized * .62f).normalized) * Quaternion.LookRotation(dir); // un peu tournée vers la caméra, sinon on ne la verrait que par la tranche
+                Vector3 dir; if (Waiting) { dir = Vector3.up; p = g.Feet + new Vector3(0, 1.45f + .1f * Mathf.Sin(time * 5), -.12f); } else if (To == Aim.Path) on = Along(Ahead, out p, out dir); else { dir = Quaternion.Euler(0, yaw, 0) * Vector3.forward; p = g.Feet + dir * Mathf.Clamp(reach, .75f, Ahead); } p.y += .2f;
+                var c = cam - p; c.y = 0; q = Waiting ? Quaternion.LookRotation(Vector3.up, c) : To == Aim.Path ? Quaternion.LookRotation(dir, Vector3.up + c.normalized * .8f) : Quaternion.FromToRotation(Vector3.up, (Vector3.up + c.normalized * .62f).normalized) * Quaternion.LookRotation(dir); // un peu tournée vers la caméra, sinon on ne la verrait que par la tranche
             }
             size = Mathf.MoveTowards(size, on ? 1 : 0, dt * 6); mark.gameObject.SetActive(size > .01f); mark.SetPositionAndRotation(p, q); mark.localScale = Vector3.one * (size * (.62f + .035f * Mathf.Sin(time * 5)));
         }
-        static float Top(Stage.Plate p) { if (p.tool != PetiteVapeur.Tool.Plate) return 1; float y = 0; foreach (var v in p.s.parts) y = Mathf.Max(y, v.Length == 4 ? v[3] : Mathf.Max(v[1], v[4])); return y; }
+        static float Top(Stage.Plate p) { if (p.tool != PetiteVapeur.Tool.Plate) return 1; if (p.s.Weighs) return p.tr ? p.tr.localPosition.y + .1f : 2; if (p.s.apart) return p.Make == Make.Mirror ? 1.25f : .75f; if (p.Slides) return p.s.Tall(p.Make == Make.Toast ? p.s.high : Mathf.Max(.36f, p.angle)); float y = 0; foreach (var v in p.s.parts) y = Mathf.Max(y, v.Length == 4 ? v[3] : Mathf.Max(v[1], v[4])); return y; }
         /// Un point du chemin, s plus loin qu'Anis ; au-dessus d'un vide, il décrit l'arc du saut.
         bool Along(float s, out Vector3 p, out Vector3 dir)
         {

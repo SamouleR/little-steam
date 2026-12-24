@@ -18,9 +18,9 @@ namespace PetiteVapeur
         {
             public Tool tool; public Transform tr; public Stand s; public int table, index, notch, count; public float angle, clock, grow, joy; public Vector3 at; public bool built, busy;
             public Transform path; public Transform[] planks; public Transform[][] sets; public Transform dial, rise; // planches du chemin, cadran du minuteur, étagère et ses tiges
-            public bool Busy => busy; public Make Make => tool == Tool.Plate ? s.make : Make.Turn; public Transform pour; // coulée de caramel
+            public bool run; public float dip; public Transform[] slabs, pans, chains; public Transform load, stream; public Renderer[][] casts; public Light glow; public float Y(int j) => s.Weighs ? s.PadY(j, angle) + (j == 0 ? dip : -dip) : angle; public bool Busy => busy && !run; public Make Make => tool == Tool.Plate ? s.make : Make.Turn; public bool Slides => tool == Tool.Plate && s.Slides; public int Bowls => s.Pile(notch); public Transform slab, lever; public float hold, shift; public readonly List<Transform> pile = new(); public Transform pour; // coulée de caramel
             /// Angle du plateau, ou taille du pain ou du sucre, à ce cran.
-            public float Goal(int n) => s.make == Make.Turn ? -n * 45 : s.Size(n);
+            public float Goal(int n) => s.make == Make.Toast ? s.high : s.make == Make.Bowl ? Stand.Step(s.Pile(n)) : s.Weighs ? s.Pile(n) : s.make switch { Make.Turn or Make.Spin => -n * 45, Make.Syrup => -n * 120, Make.Mirror => -n * 180, Make.Bread or Make.Sugar => s.Size(n), _ => 0 };
         }
         /// Le repas de ce niveau : il décide de la nourriture qui sort du mur.
         public int Mood => Mathf.Max(0, System.Array.IndexOf(Levels.All, L)) % Theme.All.Length;
@@ -37,7 +37,7 @@ namespace PetiteVapeur
                 for (int i = 0; i < t.Tools; i++)
                 {
                     int n = t.start[i]; var p = new Plate { table = k, index = i, notch = n, count = t.Count(i) };
-                    if (i < t.stands.Length) { p.s = t.stands[i]; p.angle = p.Goal(n); p.at = new Vector3(ox + p.s.x, 0, p.s.z); plates.Add(p); }
+                    if (i < t.stands.Length) { p.s = t.stands[i]; p.angle = p.Goal(n); p.at = new Vector3(ox + p.s.x, 0, p.s.z); if (p.s.apart) p.at = new Vector3(ox + p.s.px, 0, p.s.pz); p.built = p.Make == Make.Toast; if (p.Make == Make.Spin) p.run = p.busy = true; plates.Add(p); }
                     else if (t.lamp != null && i == t.stands.Length) { p.tool = Tool.Lamp; p.angle = t.lamp[n]; p.at = new Vector3(ox + p.angle, 0, Lamp.z); }
                     else { p.tool = Tool.Crank; p.angle = t.lift[n]; p.at = new Vector3(ox + 4.4f, 0, -4.3f); }
                     tools.Add(p);
@@ -51,7 +51,7 @@ namespace PetiteVapeur
         public int Zone(float x) => Mathf.Clamp(Mathf.RoundToInt(x / Pitch), 0, L.tables.Length - 1);
 
         // ---------- ombres ----------
-        static IEnumerable<Vector3> Hull(Stand s, float[] p, int notch) { if (s.make != Make.Turn) { var k = s.Scale(s.Size(notch)); foreach (var h in Hull(p)) yield return Vector3.Scale(h - Vector3.up * .1f, k) + Vector3.up * .1f; yield break; } var q = Quaternion.Euler(0, -45 * notch, 0); foreach (var h in Hull(p)) yield return q * h; }
+        static IEnumerable<Vector3> Hull(Stand s, float[] p, int notch) { if (s.Swells) { var k = s.Scale(s.Size(notch)); foreach (var h in Hull(p)) yield return Vector3.Scale(h - Vector3.up * .1f, k) + Vector3.up * .1f; yield break; } var q = Quaternion.Euler(0, -45 * s.Facing(notch), 0); foreach (var h in Hull(p)) yield return q * h; }
         static IEnumerable<Vector3> Hull(float[] p)
         {
             if (p.Length == 4) { for (int k = 0; k < 12; k++) { float a = k * Mathf.PI / 6; var q = new Vector3(p[0] + p[2] * Mathf.Cos(a), .1f, p[1] + p[2] * Mathf.Sin(a)); yield return q; q.y = p[3]; yield return q; } yield break; }
@@ -72,7 +72,7 @@ namespace PetiteVapeur
         public static List<float>[] Spans(Level l, int k, int built, float lift, int secret = 0)
         {
             var c = new List<float>[N]; for (int i = 0; i < N; i++) c[i] = new List<float>(2); var t = l.tables[k];
-            for (int s = 0; s < t.stands.Length; s++) { bool alt = (secret >> s & 1) == 1; if (alt || (built >> s & 1) == 1) foreach (var part in t.stands[s].parts) Shade(t, t.stands[s], part, (i, y) => c[i].Add(y), alt ? t.stands[s].alt : 0); }
+            for (int s = 0; s < t.stands.Length; s++) { var d = t.stands[s]; if (d.Slides) { if ((built >> s & 1) == 1) { if (d.Weighs) { for (int j = 0; j < 2; j++) Shelf(d.Left(j), d.Right(j), d.PadY(j, d.right)); continue; } if (d.make == Make.Toast) Shelf(d.From, d.To, d.low); Shelf(d.From, d.To, d.make == Make.Toast ? d.high : Stand.Step(d.right)); } continue; } bool alt = (secret >> s & 1) == 1; if (alt || (built >> s & 1) == 1) foreach (var part in d.Shape(alt ? d.alt : 0)) Shade(t, t.stands[s], part, (i, y) => c[i].Add(y), alt ? t.stands[s].alt : 0); }
             void Shelf(float a, float b, float y) { if (y > 0) for (int i = 0; i < N; i++) if ((i - Mid) * Dx >= a - .001f && (i - Mid) * Dx <= b + .001f) c[i].Add(y); }
             for (int i = 0; i < t.shelves.Length; i++) Shelf(t.shelves[i][0], t.shelves[i][1], t.lift != null && i == t.crank ? lift : t.shelves[i][2]); if (k < l.tables.Length - 1) Shelf(Edge, 8.6f, t.shelves[0][2]); if (k > 0) Shelf(-8.6f, -Edge, l.tables[k - 1].shelves[0][2]); return c;
         }
@@ -82,15 +82,17 @@ namespace PetiteVapeur
         /// La table entièrement résolue.
         public static List<float>[] Solved(Level l, int k) => Spans(l, k, ~0, l.tables[k].lift?[0] ?? 0);
         /// Combien de fois souffler sur chaque mécanisme pour tout mettre au cran 0, au plus court ; null si c'est impossible. L'ordre ne compte pas.
-        public static int[] Plan(Table t, int[] from, int secret = -1)
+        public static int[] Plan(Table t, int[] from, int secret = -1) { var o = Steps(t, from, secret); if (o == null) return null; var n = new int[t.Tools]; foreach (int i in o) n[i]++; return n; }
+        /// Le même réglage, geste après geste : avec la cire, l'ordre compte.
+        public static List<int> Steps(Table t, int[] from, int secret = -1)
         {
-            if (secret >= 0) { from = (int[])from.Clone(); from[secret] -= t.stands[secret].alt; }
-            int n = t.Tools; int Key(int[] s) { int k = 0; for (int i = 0; i < n; i++) k = k * 8 + s[i]; return k; }
-            var seen = new HashSet<int>(); var q = new Queue<(int[] s, int[] press)>(); var a = new int[n]; for (int i = 0; i < n; i++) a[i] = (from[i] % t.Count(i) + t.Count(i)) % t.Count(i); q.Enqueue((a, new int[n])); seen.Add(Key(a));
+            if (secret >= 0) { from = (int[])from.Clone(); from[secret] -= t.stands[secret].alt; } 
+            int n = t.Tools; int Key(int[] s) { int k = 0; for (int i = 0; i < n; i++) k = k * 8 + s[i]; return k; } bool End(int[] s) { if (secret < 0) return t.Done(s); foreach (int v in s) if (v != 0) return false; return true; }
+            var seen = new HashSet<int>(); var q = new Queue<(int[] s, List<int> way)>(); var a = new int[n]; for (int i = 0; i < n; i++) a[i] = (from[i] % t.Count(i) + t.Count(i)) % t.Count(i); q.Enqueue((a, new List<int>())); seen.Add(Key(a));
             while (q.Count > 0)
             {
-                var (s, press) = q.Dequeue(); if (Key(s) == 0) return press;
-                for (int i = 0; i < n; i++) { var u = new int[n]; for (int j = 0; j < n; j++) { int c = t.Count(j); u[j] = ((s[j] + t.Give(i, j)) % c + c) % c; } if (!seen.Add(Key(u))) continue; var p = (int[])press.Clone(); p[i]++; q.Enqueue((u, p)); }
+                var (s, way) = q.Dequeue(); if (End(s)) return way;
+                for (int i = 0; i < n; i++) { var u = t.After(s, i); if (u == null || !seen.Add(Key(u))) continue; q.Enqueue((u, new List<int>(way) { i })); }
             }
             return null;
         }
@@ -104,8 +106,27 @@ namespace PetiteVapeur
         /// Change dès qu'un chemin apparaît, disparaît ou bouge. Fixed : les chemins sans les marches des défis.
         public int Version { get; private set; } public List<float>[] Fixed(int k) => fix[k];
         /// Tous les mécanismes de la table sont au bon cran.
-        public bool Ready(int k) { foreach (var p in tools) if (p.table == k && (p.busy || p.notch != 0 || p.tool == Tool.Plate && !p.built)) return false; return true; }
-        void Cast(int k) { int m = 0, a = 0; foreach (var p in plates) if (p.table == k && p.built) { if (p.notch == 0) m |= 1 << p.index; else a |= 1 << p.index; } var c = Find(k, Tool.Crank); Version++; fix[k] = Spans(L, k, m, c == null ? 0 : c.busy ? -1 : c.angle, a); Merge(k); }
+        public bool Ready(int k) { foreach (var p in tools) if (p.table == k && (p.busy || p.tool == Tool.Plate && !p.built)) return false; return L.tables[k].Done(State(k)); }
+        /// Crans de tous les mécanismes de la table.
+        public int[] State(int k) { var o = new List<int>(); foreach (var p in tools) if (p.table == k) o.Add((p.notch % p.count + p.count) % p.count); return o.ToArray(); }
+        /// La cire liée à ce plateau ; peut-elle figer son ombre maintenant ?
+        public Plate WaxOf(Plate p) => p != null && p.tool == Tool.Plate && L.tables[p.table].wax == p.index + 1 ? tools.Find(o => o.table == p.table && o.index == p.index + 1) : null;
+        public bool Waxes(Plate p) => WaxOf(p) is { } w && p.built && !p.busy && L.tables[p.table].After(State(p.table), w.index) != null;
+        /// Couleur que le sirop donne à la lumière de cette table.
+        public Color? Tint(int k) { foreach (var p in plates) if (p.table == k && p.Make == Make.Syrup) return Palette.Hex(Food.Syrups[(p.notch % 3 + 3) % 3]); return null; }
+        void Cast(int k) { int m = 0, a = 0; foreach (var p in plates) if (p.table == k && p.built && !p.Slides) { if (p.notch == 0) m |= 1 << p.index; else a |= 1 << p.index; } var c = Find(k, Tool.Crank); Version++; fix[k] = Spans(L, k, m, c == null ? 0 : c.busy ? -1 : c.angle, a); foreach (var p in plates) if (p.table == k && p.Slides && (p.Make == Make.Toast || !p.busy)) for (int j = 0; j < p.s.Pads; j++) if (p.Y(j) > 0) for (int i = 0; i < N; i++) if ((i - Mid) * Dx >= p.s.Left(j) - .001f && (i - Mid) * Dx <= p.s.Right(j) + .001f) fix[k][i].Add(p.Y(j)); Merge(k); }
+        // ---------- l'ascenseur ----------
+        /// Le pain sous les pieds d'Anis, s'il y en a un ; Riding : il est en train de bouger.
+        public bool Riding { get; private set; }
+        public Plate Lifter(Vector3 f) { int k = Zone(f.x); float x = f.x - k * Pitch; if (f.y > .05f && f.z > -.7f) foreach (var p in plates) if (p.Make == Make.Toast && p.table == k && x >= p.s.From - .03f && x <= p.s.To + .03f && Mathf.Abs(f.y - p.angle) < .09f) return p; return null; }
+        /// Le pain bouge : Anis monte ou descend avec lui.
+        public bool Heave(ref Vector3 f, float dt) { bool was = Riding; Riding = false; foreach (var p in plates) if (p.s.Weighs && p.shift != 0) for (int j = 0; j < 2; j++) { var q = f; q.y += j == 0 ? p.shift : -p.shift; if (On(p, j, q)) { f.y = p.Y(j); was = true; } } foreach (var p in plates) if (p.Make == Make.Toast && p.shift != 0) { var q = f; q.y += p.shift; if (Lifter(q) == p) { f.y = p.angle; Riding = true; } } return Riding || was; }
+        /// Anis se tient sur ce plateau de la balance : elle pèse, il descend un peu.
+        static bool On(Plate p, int j, Vector3 f) { float x = f.x - p.table * Pitch; return f.y > .05f && f.z > -.7f && x >= p.s.Left(j) - .03f && x <= p.s.Right(j) + .03f && Mathf.Abs(f.y - p.Y(j)) < .09f; } Vector3 stood; const float Sag = .1f;
+        /// Grille-pain d'une table, de gauche à droite.
+        public List<Plate> Toasters(int k) => plates.FindAll(p => p.table == k && p.Make == Make.Toast);
+        /// Entre ces deux points du chemin, le pain soulève Anis.
+        public static bool Rides(Vector2 a, Vector2 b) => Mathf.Abs(b.x - a.x) < .01f && b.y - a.y > .65f;
         /// Ajoute aux chemins les marches des défis.
         void Merge(int k)
         {
@@ -125,7 +146,7 @@ namespace PetiteVapeur
         /// Distance franchie par un saut qui retombe up plus haut (négative : trop haut). hard : le meilleur saut imaginable, pour prouver qu'aucune énigme ne se contourne.
         static float Range(float up, bool hard) => up > (hard ? .61f : .5f) ? -1 : Pace * (Spring + Mathf.Sqrt(Mathf.Max(0, Spring * Spring - 2 * Weight * up))) / Weight * (hard ? 1.05f : .86f) + (hard ? .25f : 0);
         /// Entre ces deux points du chemin, il faut sauter.
-        public static bool Leaps(Vector2 a, Vector2 b) => Mathf.Abs(b.x - a.x) > Dx * 1.5f || b.y - a.y > Climb + .01f;
+        public static bool Leaps(Vector2 a, Vector2 b) => Mathf.Abs(b.x - a.x) > Dx * 1.5f || b.y - a.y > Climb + .01f && !Rides(a, b);
         static bool Under(List<float>[] c, int i, float alt, out float t) { t = 0; if (i < 0 || i >= N) return false; bool ok = Mathf.Abs(i - Mid) <= 140; foreach (var h in c[i]) if (h <= alt + .02f && (h > t || !ok)) { t = h; ok = true; } return ok; }
         /// En l'air, le long du mur : alt est la vraie hauteur des pieds ; p.y devient la hauteur de ce qui est dessous. On traverse les plateformes en montant, on s'y pose en descendant.
         public void Glide(ref Vector3 p, float dx, float alt)
@@ -146,6 +167,7 @@ namespace PetiteVapeur
             {
                 var n = q.Dequeue(); level.Add(n); if (n.i == gi && Mathf.Abs(n.y - y) < .02f) { var path = new List<Vector2>(); while (n.i >= 0) { path.Add(new Vector2((n.i - Mid) * Dx, n.y)); n = from[Key(n.i, n.y)]; } path.Reverse(); if (from0 == null) Foot(c, path); return Tight(c, path); }
                 for (int d = -1; d < 2; d += 2) if (Pass(c, n.i, d, n.y, out float t)) Push(n.i + d, t, n);
+                foreach (var s in l.tables[k].stands) if (s.make == Make.Toast && n.i == Mathf.RoundToInt((s.From + s.To) / 2 / Dx) + Mid && Mathf.Abs(n.y - s.low) < .02f && c[n.i].Exists(h => Mathf.Abs(h - s.high) < .01f)) Push(n.i, s.high, n); // au milieu du pain, elle attend qu'il saute
                 if (q.Count > 0) continue; if (walk) return null; // tout ce qui s'atteint à pied est vu : on saute depuis chacun de ces points
                 foreach (var a in level) for (int d = -1; d < 2; d += 2) for (int s = 0; s < 60; s++) { int j = a.i + d * s; if (j < 0 || j >= N) break; foreach (var h in c[j]) if (s * Dx <= Range(h - a.y, entry) && (entry || !Caught(c[j], h, a.y + .5f))) Push(j, h, a); } level.Clear();
             }
@@ -169,7 +191,7 @@ namespace PetiteVapeur
             for (int n = 1; n < p.Count; n++)
             {
                 if (!Leaps(p[n - 1], p[n]) || I(p[n]) == I(p[n - 1])) { o.Add(p[n]); continue; } int a = I(p[n - 1]), b = I(p[n]), d = b > a ? 1 : -1; float y = p[n - 1].y, h = p[n].y; var back = new List<Vector2> { p[n] };
-                while (a + d != b && Pass(c, a, d, y, out float t) && t > y - .3f) { a += d; y = t; o.Add(V(a, y)); }
+                while (a + d != b && Pass(c, a, d, y, out float t) && t > y - .3f && h - t < .46f) { a += d; y = t; o.Add(V(a, y)); }
                 while (b - d != a && Top(c, b - d, h, out float t) && t > h - .3f && t > .02f && Pass(c, b - d, d, t, out float u) && Mathf.Abs(u - h) < .001f) { b -= d; h = t; back.Add(V(b, h)); }
                 back.Reverse(); o.AddRange(back);
             }
@@ -204,10 +226,10 @@ namespace PetiteVapeur
         public bool Free(Vector3 p)
         {
             int k = Zone(p.x); if (Mathf.Abs(p.x - k * Pitch) > Edge - .14f || p.z < -8.1f || p.z > Lane + .001f) return false;
-            foreach (var a in tools) if (Flat(a.at, p) < (a.tool == Tool.Plate ? 1.3f : a.tool == Tool.Crank ? .75f : .6f)) return false; return true;
+            foreach (var a in tools) { if (Flat(a.at, p) < (a.tool == Tool.Plate ? a.s.apart ? .78f : 1.3f : a.tool == Tool.Crank ? .75f : .6f)) return false; if (a.tool == Tool.Plate && a.s.apart && Mathf.Abs(p.x - k * Pitch - a.s.x) < 1.35f && Mathf.Abs(p.z - a.s.z) < 1.1f) return false; } return true;
         }
         public static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
-        public Plate Near(Vector3 p) { Plate best = null; float m = Reach; if (p.y > .05f) return null; foreach (var a in tools) { float d = Flat(a.at, p); if (d < m) { m = d; best = a; } } return best; }
+        public Plate Near(Vector3 p) { Plate best = null; float m = Reach; if (p.y > .05f) return null; foreach (var a in tools) { if (a.tool == Tool.Plate && a.Make is Make.Wax or Make.Still) continue; float d = Flat(a.at, p); if (d < m) { m = d; best = a; } } return best; }
         public Table Of(Plate p) => L.tables[p.table];
         /// Ce plateau est-il relié à un autre mécanisme par une courroie ?
         public bool Linked(Plate p) { var t = Of(p); for (int j = 0; j < t.Tools; j++) if (j != p.index && t.Give(p.index, j) != 0) return true; return false; }
@@ -218,19 +240,30 @@ namespace PetiteVapeur
         /// Un obstacle cache-t-il la vue en ce point ?
         public bool Solid(Vector3 p)
         {
-            foreach (var a in plates) if (p.y < 1.7f && Flat(a.at, p) < .85f) return true;
+            foreach (var a in plates) if (p.y < 1.7f && Flat(a.s.apart ? new Vector3(a.table * Pitch + a.s.x, 0, a.s.z) : a.at, p) < .85f) return true;
             int k = Zone(p.x); foreach (var s in L.tables[k].shelves) if (s.Length > 2 && p.z > -.95f && p.y > s[2] - .16f && p.y < s[2] && p.x > k * Pitch + s[0] && p.x < k * Pitch + s[1]) return true; return p.z > 0;
         }
         /// Un souffle sur un mécanisme : il avance d'un cran, et entraîne ceux qui lui sont reliés.
         public void Press(Plate p)
         {
-            var t = Of(p); foreach (var o in tools) if (o.table == p.table)
+            var t = Of(p); if (p.Make == Make.Toast) { foreach (var o in Toasters(p.table)) if (o.clock <= 0) { o.clock = o.s.wait; o.joy = 1; } return; } // le fil les allume ensemble
+            if (p.tool == Tool.Plate && p.s.Runs) { p.joy = 1; if (p.run) Halt(p); else p.run = p.busy = true; return; }
+            if (p.Make == Make.Wax) { var u = t.After(State(p.table), p.index); if (u != null) { p.notch = u[p.index]; p.busy = true; p.built = false; p.grow = 0; if (p.planks != null) foreach (var o in p.planks) o.gameObject.SetActive(false); } return; }
+            if (p.Make == Make.Bowl) { Toss(p); return; } foreach (var o in tools) if (o.table == p.table)
             {
-                int d = t.Give(p.index, o.index); if (d == 0) continue; o.busy = true; o.joy = 1; o.notch += d; if (o.tool != Tool.Plate || o.Make != Make.Turn) o.notch = (o.notch % o.count + o.count) % o.count; if (t.timed == o.index) o.clock = t.time;
+                int d = t.Give(p.index, o.index); if (d == 0) continue; o.busy = true; o.joy = 1; o.notch += d; if (o.tool != Tool.Plate || !o.s.Wheels) o.notch = (o.notch % o.count + o.count) % o.count; if (t.timed == o.index) o.clock = t.time;
             }
         }
+        /// Arrête ce qui avançait tout seul, au cran le plus proche.
+        static void Halt(Plate p) { p.run = false; p.busy = true; p.notch = Nearest(p); }
+        static int Nearest(Plate p) => p.Make == Make.Spin ? Mathf.RoundToInt(-p.angle / 45) : (Mathf.Clamp(Mathf.RoundToInt(p.angle), 0, 4) - p.s.right + Stand.Bowls) % Stand.Bowls;
+        /// Le robinet coule, le présentoir tourne. Trop plein, le verre bascule et se vide.
+        void Run(Plate p, float dt)
+        {
+            if (p.Make == Make.Spin) { p.angle -= 45 * dt; if (p.angle <= -360) p.angle += 360; p.notch = Nearest(p) % 8; } else { p.angle += .55f * dt; p.notch = Nearest(p); if (p.angle > 4.45f) { p.run = false; p.notch = Stand.Bowls - p.s.right; OnRing?.Invoke(p); } } Pose(p);
+        }
         /// Met tous les mécanismes au bon cran (essais et photos).
-        public void Solve(int only = -1) { foreach (var p in tools) if (only < 0 || p.table == only) { p.notch = 0; p.busy = true; } }
+        public void Solve(int only = -1) { foreach (var p in tools) if ((only < 0 || p.table == only) && p.Make != Make.Toast) { p.notch = 0; p.busy = true; p.run = false; } for (int k = 0; k < cols.Length; k++) Stack(k); }
         /// Fait avancer mécanismes, minuteurs et chemins ; vrai pendant un mouvement.
         public bool Turn(float dt)
         {
@@ -240,20 +273,24 @@ namespace PetiteVapeur
                 bool hit = false; var t = L.tables[k]; var lamp = Find(k, Tool.Lamp);
                 foreach (var p in tools) if (p.table == k)
                 {
+                    p.shift = 0; if (p.Make == Make.Toast) { if (p.clock > 0 && (p.clock -= dt) <= 0) OnRing?.Invoke(p); float go = p.clock > 0 ? p.s.low : p.s.high; if (p.angle != go) { float old = p.angle; p.angle = Mathf.MoveTowards(old, go, dt * (p.clock > 0 ? 2.4f : 3)); p.shift = p.angle - old; hit = any = true; } Pose(p); continue; }
+                    if (p.run) { Run(p, dt); any |= p.Make == Make.Tap; continue; }
+                    if (p.tool == Tool.Plate && p.s.Weighs) { float old = p.dip; p.dip = Mathf.MoveTowards(old, p.busy ? 0 : On(p, 0, stood) ? -Sag : On(p, 1, stood) ? Sag : 0, dt * .5f); if (p.dip != old) { p.shift = p.dip - old; hit = true; Pose(p); } }
                     if (p.clock > 0) { float was = p.clock; p.clock -= dt; if (p.dial) p.dial.localRotation = Quaternion.Euler(0, -300 * Mathf.Max(0, p.clock) / t.time, 0); if (p.Make == Make.Bread && p.built) { p.angle = 1 - .06f * (1 - Mathf.Max(0, p.clock) / t.time); Pose(p); } /* il se dégonfle doucement, puis d'un coup */ if (p.clock <= 0) { if (p.Make != Make.Turn) { if (p.notch != t.start[p.index]) { p.notch = t.start[p.index]; p.busy = true; } } else if ((p.notch % 8 + 8) % 8 != t.start[p.index]) { p.notch = t.start[p.index]; while (p.notch * -45 - p.angle > 180) p.notch += 8; while (p.angle + p.notch * 45 > 180) p.notch -= 8; p.busy = true; } OnRing?.Invoke(p); } }
-                    if (p.busy)
+                    if (p.busy && p.hold > 0) { p.hold -= dt; any = true; } else if (p.busy)
                     {
-                        float to = p.tool == Tool.Plate ? p.Goal(p.notch) : p.tool == Tool.Lamp ? t.lamp[p.notch] : t.lift[p.notch]; p.angle = Mathf.MoveTowards(p.angle, to, dt * (p.Make != Make.Turn ? (Mathf.Abs(to - p.angle) > .3f ? 2.4f : .5f) : p.tool == Tool.Plate ? 105 : p.tool == Tool.Lamp ? 2.6f : 1.5f));
+                        float to = p.tool == Tool.Plate ? p.Goal(p.notch) : p.tool == Tool.Lamp ? t.lamp[p.notch] : t.lift[p.notch]; p.angle = Mathf.MoveTowards(p.angle, to, dt * (p.Slides ? 2.2f : p.Make == Make.Syrup ? 260 : p.Make == Make.Mirror ? 320 : p.tool == Tool.Plate && p.s.Swells ? (Mathf.Abs(to - p.angle) > .3f ? 2.4f : .5f) : p.tool == Tool.Plate ? 105 : p.tool == Tool.Lamp ? 2.6f : 1.5f));
                         if (Mathf.Abs(p.angle - to) < .0005f) { p.busy = false; p.angle = to; if (p.tool == Tool.Plate) { p.notch = (p.notch % p.count + p.count) % p.count; p.angle = p.Goal(p.notch); } } Pose(p); hit = any = true;
                     }
                 }
                 foreach (var p in plates) if (p.table == k && p.joy > 0) Wobble(p, dt);
-                foreach (var p in plates) if (p.table == k)
+                foreach (var p in plates) if (p.table == k && p.Make != Make.Toast)
                 {
-                    bool ok = !p.busy && (p.notch == 0 || p.notch == p.s.alt) && (lamp == null || !lamp.busy && lamp.notch == 0); if (ok != p.built) { p.built = ok; hit = true; if (ok && p.sets != null) { foreach (var o in p.planks) o.gameObject.SetActive(false); p.planks = p.sets[p.notch == 0 ? 0 : 1]; p.grow = 0; } OnPath?.Invoke(p, ok); } Grow(p, dt);
+                    var held = WaxOf(p); bool ok = !p.busy && (p.notch == 0 || p.notch == p.s.alt) && (held == null || held.notch != (p.notch == 0 ? 2 : 0)) /* déjà figé dans la cire */ && (lamp == null || p.Make == Make.Wax || !lamp.busy && lamp.notch == 0); if (ok != p.built) { p.built = ok; hit = true; if (ok && p.sets != null) { foreach (var o in p.planks) o.gameObject.SetActive(false); p.planks = p.sets[p.notch == 0 ? 0 : 1]; p.grow = 0; } OnPath?.Invoke(p, ok); } Grow(p, dt);
                 }
                 if (hit) Cast(k);
             }
+            for (int i = air.Count - 1; i >= 0; i--) { var f = air[i]; f.u += dt / Hopping; float u = Mathf.Min(1, f.u); if (f.t) { f.t.localPosition = Vector3.Lerp(f.a, f.b, u) + Vector3.up * (4 * u * (1 - u) * 1.1f); f.t.localRotation = Quaternion.Euler(0, 0, -360 * Mathf.SmoothStep(0, 1, u)); } if (u >= 1) { air.RemoveAt(i); OnPlank?.Invoke(f.b, f.n); } }
             return any;
         }
         /// Ce qui est posé sur le plateau tremblote quand il démarre, puis se calme.
@@ -265,14 +302,37 @@ namespace PetiteVapeur
         /// La nourriture s'enfonce un peu sous les pieds d'Anis ; weight : 0 en l'air, 1 debout, davantage à l'atterrissage.
         public void Tread(Vector3 feet, float weight, float dt)
         {
-            Transform on = null; int k = Zone(feet.x); if (feet.y > .05f) foreach (var p in plates) if (p.table == k && p.built && p.planks != null) foreach (var t in p.planks) if (Mathf.Abs(t.localPosition.x + k * Pitch - feet.x) < .25f && Mathf.Abs(t.localPosition.y - feet.y) < .3f) on = t;
+            stood = weight > 0 ? feet : Vector3.down * 9; Transform on = null; int k = Zone(feet.x); if (feet.y > .05f) foreach (var p in plates) if (p.table == k && p.built && p.planks != null) foreach (var t in p.planks) if (Mathf.Abs(t.localPosition.x + k * Pitch - feet.x) < .25f && Mathf.Abs(t.localPosition.y - feet.y) < .3f) on = t;
             if (on != trod) { if (trod) foreach (Transform r in trod) r.localPosition = Vector3.zero; trod = on; sink = 0; sinkV = on ? -.35f : 0; } if (!trod) return; sinkV += ((-.03f * Mathf.Min(1, weight) - sink) * 420 - sinkV * 13) * dt; if (weight > 1) sinkV -= .9f * (weight - 1); sink += sinkV * dt; foreach (Transform r in trod) r.localPosition = Vector3.up * Mathf.Clamp(sink, -.1f, .05f);
         }
+        // ---------- bols ----------
+        class Flight { public Transform t; public Vector3 a, b; public float u; public int n; } readonly List<Flight> air = new(); const float Hopping = .5f;
+        /// Place du n-ième bol d'une pile.
+        static Vector3 Seat(Plate p, int n) => p.at + Vector3.up * (p.s.Tall(Stand.Step(1)) - .38f + n * .185f);
+        /// Le bol du dessus saute sur la pile suivante.
+        void Toss(Plate p)
+        {
+            var all = tools.FindAll(o => o.table == p.table); var was = all.ConvertAll(o => o.notch).ToArray(); var now = Of(p).After(was, p.index); p.joy = 1; if (now == null) return;
+            foreach (var o in all) if (now[o.index] != was[o.index]) { o.notch = now[o.index]; o.busy = true; o.joy = 1; o.hold = o == p ? .05f : Hopping; if (o != p && p.pile.Count > 0) { var b = p.pile[^1]; p.pile.RemoveAt(p.pile.Count - 1); air.Add(new Flight { t = b, a = b.localPosition, b = Seat(o, o.pile.Count), n = o.pile.Count + 2 }); o.pile.Add(b); } }
+        }
+        /// Range tout de suite les bols selon les crans.
+        void Stack(int k) { var a = plates.FindAll(p => p.table == k && p.Make == Make.Bowl); var all = new List<Transform>(); foreach (var p in a) { all.AddRange(p.pile); p.pile.Clear(); } if (all.Count == 0) return; air.Clear(); int i = 0; foreach (var p in a) for (int n = 0; n < p.Bowls && i < all.Count; n++) { var b = all[i++]; p.pile.Add(b); b.localPosition = Seat(p, n); b.localRotation = Quaternion.identity; } }
         void Pose(Plate p)
         {
+            if (p.tool == Tool.Plate && p.s.Weighs) { Sway(p); return; } if (p.casts != null) { for (int i = 0; i < p.casts.Length; i++) foreach (var c in p.casts[i]) c.shadowCastingMode = p.Make == Make.Mirror ? i == 0 ? p.notch % 2 == 0 ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.Off : p.notch % 2 == 0 ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On : i == p.notch % 3 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off; if (p.Make == Make.Mirror) { foreach (var c in p.casts[0]) c.enabled = p.notch % 2 == 0; if (p.glow) p.glow.intensity = p.notch % 2 == 0 ? 34 : 0; } }
+            if (p.Slides) { if (p.slab) { p.slab.localPosition = new Vector3(p.slab.localPosition.x, p.angle, 0); p.slab.gameObject.SetActive(p.angle > .02f); } if (p.Make == Make.Toast) { if (p.tr) p.tr.localPosition = Vector3.up * p.s.Tall(p.angle); if (p.lever) p.lever.localPosition = new Vector3(p.lever.localPosition.x, p.s.Tall(p.s.low) - .36f + .22f * Mathf.InverseLerp(p.s.low, p.s.high, p.angle), 0); } return; }
             if (p.tool == Tool.Lamp) { p.at.x = p.table * Pitch + p.angle; return; } if (!p.tr) return;
-            if (p.Make != Make.Turn) { p.tr.localScale = p.s.Scale(p.angle); return; } if (p.tool == Tool.Plate) { p.tr.localRotation = Quaternion.Euler(0, p.angle, 0); return; } if (L.tables[p.table].caramel) { Flow(p); return; }
+            if (p.tool == Tool.Plate && p.s.Swells) { p.tr.localScale = p.s.Scale(p.angle); return; } if (p.tool == Tool.Plate) { p.tr.localRotation = Quaternion.Euler(0, p.angle, 0); return; } if (L.tables[p.table].caramel) { Flow(p); return; }
             p.tr.localRotation = Quaternion.Euler(0, p.angle * 400, 0); if (p.rise) { p.rise.localPosition = new Vector3(p.rise.localPosition.x, p.angle, 0); foreach (Transform r in p.rise) if (r.name == "Tige") r.localScale = new Vector3(1, 4.95f - p.angle, 1); }
+        }
+
+        /// La balance penche : plateaux, chaînes, fléau, pain ou eau suivent le poids.
+        void Sway(Plate p)
+        {
+            for (int j = 0; j < 2; j++) if (p.slabs != null) { p.slabs[j].localPosition = new Vector3(p.slabs[j].localPosition.x, p.Y(j), 0); p.slabs[j].gameObject.SetActive(p.Y(j) > .02f); } if (p.pans == null) return;
+            float w = p.angle, l = Mathf.Max(.04f, p.s.Tall(p.Y(0))), r = Mathf.Max(.04f, p.s.Tall(p.Y(1)) - Stand.Load(w)), top = p.tr.localPosition.y, lean = Mathf.Clamp((l - r) * 16, -15, 15); p.tr.localRotation = Quaternion.Euler(0, 0, -lean); p.pans[0].localPosition = new Vector3(-Stand.Arm, l, 0); p.pans[1].localPosition = new Vector3(Stand.Arm, r, 0);
+            for (int j = 0; j < 2; j++) { var hook = new Vector3((j == 0 ? -1 : 1) * Stand.Arm * Mathf.Cos(lean * Mathf.Deg2Rad), top + (j == 0 ? 1 : -1) * Stand.Arm * Mathf.Sin(lean * Mathf.Deg2Rad), 0); for (int i = 0; i < 3; i++) { var a = p.pans[j].localPosition + Quaternion.Euler(0, 30 + i * 120, 0) * new Vector3(.4f, .03f, 0); var c = p.chains[j * 3 + i]; c.localPosition = a; c.localRotation = Quaternion.FromToRotation(Vector3.up, hook - a); c.localScale = new Vector3(1, (hook - a).magnitude, 1); } }
+            if (p.Make == Make.Scale) p.load.localScale = new Vector3(.62f + .095f * w, Stand.Load(w) / .36f, .62f + .095f * w); else { p.load.localScale = new Vector3(1, .03f + .075f * w, 1); float from = p.stream.localPosition.y, to = r + .04f + .075f * w; p.stream.gameObject.SetActive(p.run); p.stream.localScale = new Vector3(1, Mathf.Max(.01f, from - to), 1); if (p.lever) p.lever.localRotation = Quaternion.Euler(0, p.run ? 90 : 0, 0); }
         }
 
         // ---------- le chemin sort du mur ----------
@@ -287,15 +347,22 @@ namespace PetiteVapeur
                 float e = u - 1; e = 1 + 2.4f * e * e * e + 1.4f * e * e; t.localPosition = new Vector3(t.localPosition.x, t.localPosition.y, Mathf.LerpUnclamped(.82f, 0, e)); float puff = Mathf.Sin(u * Mathf.PI) * (1 - u * .4f); t.localScale = new Vector3(1 - puff * .16f, 1 + puff * .5f, 1 + puff * .18f); /* elle gonfle en sortant */ if (p.built && was <= a && p.grow > a) OnPlank?.Invoke(t.position + new Vector3(0, 0, -.5f), i);
             }
         }
+        /// Plateforme qui suit l'ombre d'un pain ou d'une pile de bols.
+        void Slab(Transform root, Plate p)
+        {
+            if (p.s.Weighs) { p.slabs = new Transform[2]; for (int j = 0; j < 2; j++) { float u = p.s.Left(j), v = p.s.Right(j); p.slabs[j] = Models.Node("Plateau d'ombre", root, new Vector3(p.table * Pitch + (u + v) / 2, p.Y(j), 0)); Food.Salver(p.slabs[j], v - u); Kitchen.Tag(p.slabs[j], Kitchen.WallLayer); } return; }
+            float a = p.s.From, b = p.s.To; p.slab = Models.Node("Plateforme", root, new Vector3(p.table * Pitch + (a + b) / 2, p.angle, 0)); if (p.Make == Make.Toast) Food.Tartine(p.slab, b - a); else for (int i = 0; i < 4; i++) Food.Step(Models.Node("Marche", p.slab, new Vector3((b - a) * (i - 1.5f) / 4, 0, 0)), Mood, true, (b - a) / 4 - .03f, i + p.index); Kitchen.Tag(p.slab, Kitchen.WallLayer);
+        }
         void Planks(Transform root, Plate p)
         {
+            if (p.Slides) { Slab(root, p); Pose(p); return; }
             p.path = Models.Node("Chemin", root, new Vector3(p.table * Pitch, 0, 0)); p.sets = new[] { Planks(p, 0), p.s.alt > 0 ? Planks(p, p.s.alt) : new Transform[0] }; p.planks = p.sets[0]; Kitchen.Tag(p.path, Kitchen.WallLayer);
         }
         Transform[] Planks(Plate p, int notch)
         {
             var t = Of(p); var all = new List<(Vector2 a, Vector2 b, bool pile)>(); var best = new Dictionary<int, float>(); bool Can(float[] v) => v.Length == 4;
-            foreach (var part in p.s.parts) if (Can(part)) Shade(t, p.s, part, (i, y) => best[i] = Mathf.Max(y, best.TryGetValue(i, out float o) ? o : 0), notch);
-            foreach (var part in p.s.parts)
+            foreach (var part in p.s.Shape(notch)) if (Can(part)) Shade(t, p.s, part, (i, y) => best[i] = Mathf.Max(y, best.TryGetValue(i, out float o) ? o : 0), notch);
+            foreach (var part in p.s.Shape(notch))
             {
                 var run = new List<Vector2>(); void Flush() { if (run.Count > 2) { float w = run[^1].x - run[0].x; int n = Mathf.Max(1, Mathf.RoundToInt(w / .46f)); for (int j = 0; j < n; j++) all.Add((run[(run.Count - 1) * j / n], run[(run.Count - 1) * (j + 1) / n], Can(part))); } run.Clear(); }
                 Shade(t, p.s, part, (i, y) => { var v = new Vector2((i - Mid) * Dx, y); if (Can(part) && y < best[i] - .001f || run.Count > 0 && (v.x - run[^1].x > Dx * 1.5f || Mathf.Abs(y - run[^1].y) > .1f)) Flush(); if (!Can(part) || y >= best[i] - .001f) run.Add(v); }, notch); Flush();
@@ -304,7 +371,7 @@ namespace PetiteVapeur
             for (int i = 0; i < all.Count; i++)
             {
                 var (a, b, pile) = all[i]; var c = (a + b) / 2; var n = Models.Node("Planche", p.path, new Vector3(c.x, c.y, .82f)); var r = Models.Node("Pente", n); r.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg); float w = (b - a).magnitude - .03f;
-                Food.Step(r, Mood, pile, w, seed + i); planks[i] = n; n.gameObject.SetActive(false);
+                if (p.Make == Make.Syrup) Food.JellyStep(r, w, Food.Syrups[notch], i); else if (p.Make == Make.Wax) Food.WaxStep(r, w, i); else Food.Step(r, Mood, pile, w, seed + i); planks[i] = n; n.gameObject.SetActive(false);
             }
             return planks;
         }
@@ -365,6 +432,7 @@ namespace PetiteVapeur
         /// Courroies de cuir : droites si les deux tournent dans le même sens, croisées sinon.
         void Belts(Transform root, int k)
         {
+            var toast = Toasters(k); for (int i = 1; i < toast.Count; i++) { Vector3 A = toast[i - 1].at + new Vector3(.3f, .03f, .28f), B = toast[i].at + new Vector3(-.3f, .03f, .28f), m = (A + B) / 2 + new Vector3(0, 0, .5f); var w = Models.Part(root, Shapes.Tube(.028f, .028f, A, Vector3.Lerp(A, m, .7f), m, Vector3.Lerp(B, m, .7f), B), Art.Enamel, default, Vector3.one); w.name = "Fil"; Kitchen.Tag(w, Kitchen.NearLayer); }
             var t = L.tables[k]; if (t.link == null) return; var a = tools.FindAll(p => p.table == k); int n = 0;
             for (int i = 0; i < a.Count; i++) for (int j = i + 1; j < a.Count; j++)
             {
@@ -376,7 +444,27 @@ namespace PetiteVapeur
         }
         void Dish(Transform root, Plate p)
         {
-            var one = Vector3.one; if (p.Make != Make.Turn)
+            if (p.Make == Make.Toast) { var g = Models.Node("Grille-pain", root, p.at); Food.Toaster(g, p.s.Tall(p.s.low) - .05f, out p.tr, out p.lever); Kitchen.Tag(g, Kitchen.NearLayer); Pose(p); return; }
+            if (p.Make == Make.Bowl) { var g = Models.Node("Dessous de bols", root, p.at); Models.Part(g, Shapes.Lathe(56, 0, 0, .4f, 0, .43f, .03f, .43f, .09f, .4f, .11f, 0, .11f), Art.Wood, default, Vector3.one); Kitchen.Tag(g, Kitchen.NearLayer); for (int q = 0; q < p.Bowls; q++) { var bowl = Models.Node("Bol", root, Seat(p, q)); Food.Bowl(bowl, default, new[] { "2F6CA8", "F3EEE2", "D9902A", "B8352B" }[(q + p.index) % 4], .45f); Kitchen.Tag(bowl, Kitchen.NearLayer); p.pile.Add(bowl); } return; }
+            if (p.Make == Make.Wax) return;
+            if (p.s.Weighs)
+            {
+                var g = Models.Node("Balance", root, p.at); float high = Mathf.Max(p.s.Tall(p.s.PadY(0, 4)), p.s.Tall(p.s.PadY(1, 0))) + .25f; Food.Balance(g, p, high); Kitchen.Tag(g, Kitchen.NearLayer); Pose(p); return;
+            }
+            if (p.Make == Make.Syrup)
+            {
+                var g = Models.Node("Gelées", root, new Vector3(p.table * Pitch + p.s.x, 0, p.s.z)); Kitchen.Block(g, Art.Porcelain, new Vector3(0, .05f, -.2f), new Vector3(2.5f, .1f, 1.5f), .05f); Kitchen.Block(g, Art.Gold, new Vector3(0, .1f, -.2f), new Vector3(2.42f, .012f, 1.42f), .005f); Kitchen.Block(g, Art.Porcelain, new Vector3(0, .104f, -.2f), new Vector3(2.38f, .012f, 1.38f), .005f); p.casts = new Renderer[2][];
+                for (int c = 0; c < 2; c++) { var set = Models.Node("Couleur", g); foreach (var v in p.s.Shape(c)) Food.JellyPile(Models.Node("Pile", set, new Vector3(v[0], .1f, v[1])), v[2], v[3] - .1f, Food.Syrups[c]); p.casts[c] = set.GetComponentsInChildren<Renderer>(); } Kitchen.Tag(g, Kitchen.NearLayer);
+                var h = Models.Node("Sirops", root, p.at); p.tr = Food.Syrup(h); foreach (var c in h.GetComponentsInChildren<Renderer>()) c.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; Kitchen.Tag(h, Kitchen.NearLayer); Pose(p); return;
+            }
+            if (p.Make == Make.Mirror)
+            {
+                var g = Models.Node("Couvert", root, new Vector3(p.table * Pitch + p.s.x, 0, p.s.z)); Kitchen.Block(g, Art.Wood, new Vector3(0, .05f, 0), new Vector3(1.9f, .1f, .7f), .04f, 4); p.casts = new Renderer[2][]; for (int c = 0; c < 2; c++) { var set = Models.Node(c == 0 ? "Reflet" : "Cierge", g); foreach (var v in p.s.Shape(c)) { Vector3 a = new(v[0], v[1], v[2]), e = new(v[3], v[4], v[5]); Food.Stick(set, Mood, a, e); foreach (float u in new[] { .2f, .8f }) { var q = Vector3.Lerp(a, e, u); Models.Part(set, Shapes.Cylinder(.02f, .02f, 1), Art.Brass, new Vector3(q.x, .1f, q.z), new Vector3(1, q.y - .1f, 1)); } } p.casts[c] = set.GetComponentsInChildren<Renderer>(); } Kitchen.Tag(g, Kitchen.NearLayer);
+                var h = Models.Node("Cloche d'argent", root, p.at); p.tr = Food.Cloche(h); foreach (var c in h.GetComponentsInChildren<Renderer>()) c.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; Kitchen.Tag(h, Kitchen.NearLayer); p.glow = Kitchen.Beam(root, p.at + new Vector3(0, .8f, .2f), new Vector3(p.table * Pitch + p.s.x * 2, 2.2f, 0), "FFE9C4", 50); Pose(p); return;
+            }
+            if (WaxOf(p) != null) { var w = Models.Node("Cire", root, p.at + new Vector3(-1.05f, 0, -.8f)); Food.WaxPot(w); Kitchen.Tag(w, Kitchen.NearLayer); }
+            if (p.Make == Make.Spin) { var c = Models.Node("Caramel", root, p.at + new Vector3(1.05f, 0, -.8f)); Food.ToffeePot(c); Kitchen.Tag(c, Kitchen.NearLayer); }
+            var one = Vector3.one; if (p.s.Swells)
             {
                 var d = Models.Node(p.Make == Make.Bread ? "Pains" : "Sucre", root, p.at); if (p.Make == Make.Bread) { Models.Part(d, Shapes.Lathe(64, 0, 0, .98f, 0, 1.02f, .03f, 1.02f, .07f, .98f, .1f, 0, .1f), Food.Mat("C9B79C", .25f), default, one); Models.Part(d, Shapes.Cylinder(.9f, .9f, .006f, 56), Food.Mat("F4EDDD", .08f), new Vector3(0, .1f, 0), one); } else { Food.Dish(d, default, 1.02f); Models.Part(d, Shapes.Ring(1.02f, .012f, 360, 72), Art.Gold, Vector3.up * .152f, one); }
                 p.tr = Models.Node("Taille", d, new Vector3(0, .1f, 0)); int c = 0; foreach (var v in p.s.parts) { var t = Models.Node("Pile", p.tr, new Vector3(v[0], 0, v[1])); t.localRotation = Quaternion.Euler(0, c * 97, 0); if (p.Make == Make.Bread) Food.Buns(t, v[2], v[3] - .1f, c); else Food.SugarLoaf(t, v[2], v[3] - .1f, c); c++; } Pose(p); Kitchen.Tag(d, Kitchen.NearLayer); return;
