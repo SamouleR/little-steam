@@ -41,7 +41,7 @@ namespace PetiteVapeur
         TeapotRig bones; ReflectionProbe probe; Vector3 speed;
         /// Hauteur du saut au-dessus du sol. Le saut passe par-dessus les insectes, mais ne raccourcit pas les énigmes.
         public float Hop { get; private set; } float hopV, crouch, wish, thud, arc = -1; Vector3 arcA, arcB; /// Hauteur où regarder Anis : elle ne plonge pas quand elle passe au-dessus d'un vide.
-        public Vector3 Eye => new(feet.x, cling && Hop > 0 ? Mathf.Max(feet.y, Mathf.Min(leapY, feet.y + Hop)) : feet.y, feet.z); bool cling, over; float leapY, fallT;
+        public Vector3 Eye => new(feet.x, cling && Hop > 0 ? Mathf.Max(feet.y, Mathf.Min(leapY, feet.y + Hop)) : feet.y, feet.z); bool cling, over; float leapY, leapFrom, fallT;
         /// La flèche au sol.
         public Guide Guide { get; private set; } public float JumpReady => Hop > 0 || crouch > 0 ? 0 : 1;
         Models.Teapot pot; Transform root, tea; Ui ui; Kitchen kitchen; Transform pour; CameraRig rig; ParticleSystem steamFx, sparkFx; 
@@ -75,7 +75,7 @@ namespace PetiteVapeur
         }
         void Arguments()
         {
-            if (Prefs.Web) return; var arg = System.Environment.GetCommandLineArgs(); int at = System.Array.IndexOf(arg, "-ile"); // essai direct : PetiteVapeur.exe -ile 2
+            if (Prefs.Web) return; var arg = System.Environment.GetCommandLineArgs(); if (System.Array.IndexOf(arg, "-muet") >= 0) AudioListener.volume = 0; /* essais en silence */ int at = System.Array.IndexOf(arg, "-ile"); // essai direct : PetiteVapeur.exe -ile 2
             if (at >= 0 && at + 1 < arg.Length && int.TryParse(arg[at + 1], out int n)) { Debug.Log($"Fluidité : prêt après {Time.realtimeSinceStartup:0.0} s"); StartCoroutine(Pace()); if (n is > 0 and < 5) Play(n - 1); if (System.Array.IndexOf(arg, "-options") >= 0) ui.OpenOptions(); if (System.Array.IndexOf(arg, "-carnet") >= 0) OpenMap(); }
         }
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
@@ -121,7 +121,7 @@ namespace PetiteVapeur
         public void Finale() { if (Finished) { Finished = false; Prefs.Feted = true; PlayerPrefs.Save(); } Leave(0); Map.Show(0, true); Map.Step(0, pot, Puff); Mode = Mode.Finale; rig.Snap(); ui.Refresh(); }
         void Leave(int at)
         {
-            Clear(); kitchen.Dress(-1); Ground(); Time.timeScale = 1; Board = null; kitchen.Slide = null; kitchen.Tint = null; for (int k = 0; k < 3; k++) kitchen.Clear(k, false); endT = rise = 0; pour.gameObject.SetActive(false); Lives = 3; hurtT = cool = 0; Map.Show(at); pot.root.gameObject.SetActive(true); pot.body.gameObject.SetActive(true); pot.body.localRotation = Quaternion.identity; Map.Step(0, pot, Puff);
+            Clear(); kitchen.Dress(-1); Ground(); Time.timeScale = 1; Board = null; kitchen.Slide = null; kitchen.Tint = null; for (int k = 0; k < 3; k++) kitchen.Clear(k, false); endT = rise = 0; pour.gameObject.SetActive(false); Lives = 3; hurtT = cool = 0; Map.Show(at); pot.root.gameObject.SetActive(true); pot.body.gameObject.SetActive(true); foreach (var leg in pot.legs) leg.gameObject.SetActive(true); pot.body.localRotation = Quaternion.identity; Map.Step(0, pot, Puff);
             Center = Vector3.zero; kitchen.Stage = false; kitchen.Follow(0, Map.Ship, 0); Mirror(0); steamFx.Clear(); sparkFx.Clear();
         }
         /// Les reflets sont pris depuis la table où l'on se trouve.
@@ -263,7 +263,7 @@ namespace PetiteVapeur
         void Animate(float dt, bool moving)
         {
             float steam = cool > .15f && !Won ? Mathf.Clamp01((cool - .15f) * 2.5f) : 0; if (!Won) bones.Tick(dt, moving ? dir01() : 0, arc >= 0 ? .5f : Hop, hopV, steam); // toute la pose vient de l'ossature
-            if (Lives > 0) pot.body.gameObject.SetActive(!(hurtT > 0 && (int)(hurtT * 12) % 2 == 1));
+            if (Lives > 0) { bool seen = !(hurtT > 0 && (int)(hurtT * 12) % 2 == 1); pot.body.gameObject.SetActive(seen); foreach (var leg in pot.legs) leg.gameObject.SetActive(seen); } // elle clignote en entier, pieds compris
             Drip(dt);
         }
         void Drip(float dt)
@@ -278,7 +278,7 @@ namespace PetiteVapeur
             foreach (var s in sugars)
             {
                 if (s.got) continue; s.t.localRotation = Quaternion.Euler(0, Time.time * 38, 11); s.t.localPosition = s.at + Vector3.up * (.42f + Mathf.Sin(Time.time * 1.6f + s.at.x) * .03f);
-                if (!Reach(s.at, .55f)) continue; Take(s); Sugars++; Sfx.Arpeggio(.09f, .5f, .4f, 523, 659, 784, 1047); Burst(s.t.position, 26, Palette.Ivory); rig.Kick(.5f); ui.Hud(true);
+                if (!Reach(s.at, .55f, .42f)) continue; /* sur une étagère haute, il faut sauter */ Take(s); Sugars++; Sfx.Arpeggio(.09f, .5f, .4f, 523, 659, 784, 1047); Burst(s.t.position, 26, Palette.Ivory); rig.Kick(.5f); ui.Hud(true);
             }
             foreach (var f in flakes)
             {
@@ -291,7 +291,7 @@ namespace PetiteVapeur
         {
             foreach (var g in Board.gadgets) if (!g.won && Reach(g.prize, .5f)) { g.won = true; if (!Manual) Prefs.Ring(Index, Board.gadgets.IndexOf(g)); Lives = Mathf.Min(9, Lives + 1); Sfx.Arpeggio(.08f, .7f, .42f, 523, 659, 784, 1047, 1319, 1568); Burst(g.prize + Vector3.up * .3f, 40, Palette.Gold); kitchen.Cheer(g.table, g.prize.x - g.table * Stage.Pitch, 1.2f); rig.Kick(.6f); ui.Hud(true); }
         }
-        bool Reach(Vector3 at, float r) => Mode == Mode.Playing && Stage.Flat(at, feet) < r && (Mathf.Abs(at.y - feet.y) < .7f || Hop > 0 && Mathf.Abs(at.y - feet.y - Hop) < .7f);
+        bool Reach(Vector3 at, float r, float tall = .7f) => Mode == Mode.Playing && Stage.Flat(at, feet) < r && (Mathf.Abs(at.y - feet.y) < tall || Hop > 0 && Mathf.Abs(at.y - feet.y - Hop) < tall);
         readonly List<Item> flying = new();
         /// Ce qu'on ramasse file en tournant jusque dans la théière.
         void Take(Item i) { i.got = true; if (Manual) { i.t.gameObject.SetActive(false); return; } i.size = i.t.localScale; i.home = i.at; i.at = i.t.position; i.fly = .001f; flying.Add(i); }
@@ -330,7 +330,7 @@ namespace PetiteVapeur
                 var trick = Board?.Trick(feet); if (trick != null) return trick.Tip(feet); var p = Board?.Near(feet); if (p == null) return ""; if (p.tool == Tool.Lamp) return p.notch == 0 ? "La bougie est au bon endroit" : "Souffler pour pousser la bougie : l'ombre bouge avec elle"; if (p.Make == Make.Spin) return !p.run ? p.built ? "Bien collé !" : "Jet brûlant : décoller le présentoir" : p.notch % 8 == 0 ? "Maintenant ! Jet brûlant" : "Jet brûlant : coller le présentoir quand l'ombre monte vers la droite"; if (p.Make == Make.Tap) return !p.run ? p.built ? "Bien équilibré !" : "Souffler pour ouvrir le robinet : l'eau alourdit la balance" : p.notch == 0 ? "Maintenant ! Ferme le robinet" : "L'eau monte : prépare-toi à fermer le robinet"; if (p.Make == Make.Scale) return "Souffler : le pain grossit, son plateau descend et l'autre monte"; if (p.Make == Make.Syrup) return "Souffler : changer la couleur de la lumière"; if (p.Make == Make.Mirror) return "Souffler : la cloche polie retourne l'ombre"; if (Seals(p)) return "Jet brûlant : la cire garde ce morceau de chemin"; if (Board.WaxOf(p) != null) return Board.WaxOf(p).notch == 1 ? "Tourne le plateau : un morceau de chemin va sortir" : "La cire tient ! Tourne encore pour faire l'autre morceau"; bool belt = Board.Linked(p);
                 if (Melts(p)) return p.tool == Tool.Crank ? "Jet brûlant : le caramel coule et durcit en pont" : belt ? "Jet brûlant : la chaleur passe aussi dans le sucre voisin" : "Garder la touche : le sucre fond jusqu'au chemin";
                 if (p.Make == Make.Toast) return p.clock > 0 ? "Vite, monte sur la tartine avant qu'elle saute !" : "Souffler pour baisser la manette, puis monter vite sur la tartine"; if (p.Make == Make.Bowl) return "Souffler : le bol du dessus saute sur la pile suivante";
-                if (p.Make == Make.Bread) return Board.Of(p).timed == p.index ? "Gonfle ce pain en dernier : il se dégonfle, fais vite" : belt ? "Garder la touche : l'un gonfle, l'autre se dégonfle" : "Garder la touche : le pain gonfle, et son ombre aussi";
+                if (p.Make == Make.Bread) return Board.Of(p).timed == p.index ? "Gonfle ce pain en dernier : il se dégonfle, fais vite" : belt ? "Garder la touche : l'un gonfle, l'autre se dégonfle" : "Garder la touche : le four chauffe, le pain gonfle et son ombre aussi";
                 if (p.tool == Tool.Crank) return belt ? "Souffler : l'étagère rouge bouge, et la courroie tourne un plateau" : "Souffler pour déplacer l'étagère rouge";
                 if (Board.Of(p).timed == p.index) return Index == 0 ? "Souffle jusqu'à voir le chemin, puis fais vite : le minuteur tourne" : "Souffler, puis faire vite : le minuteur ramène le plateau"; if (Index == 0) return "Garde la touche enfoncée : le plateau tourne jusqu'au chemin"; return belt ? "Souffler : la courroie entraîne un autre plateau" : "Souffler pour tourner le plateau";
             }
@@ -360,11 +360,11 @@ namespace PetiteVapeur
         /// Saut : une petite flexion, puis l'élan. Un appui juste avant de toucher le sol est gardé en mémoire.
         public bool Jump()
         {
-            if (Mode != Mode.Playing || Touring || endT > 0 || arc >= 0) return false; if (drop >= 0) { if (fallT > Coyote) return false; Rescue(); return true; } if (Hop > 0 || crouch > 0) { wish = .14f; return false; } crouch = .075f; bones.Crouch(); return true;
+            if (Mode != Mode.Playing || Touring || endT > 0 || arc >= 0) return false; if (drop >= 0) { if (fallT > Coyote) return false; Rescue(); return true; } if (Hop > 0 || crouch > 0) { wish = .14f; return false; } crouch = .075f; leapFrom = feet.y; bones.Crouch(); return true;
         }
         void Leap(float dt)
         {
-            wish -= dt; if (crouch > 0 && (crouch -= dt) <= 0) Launch(feet.y);
+            wish -= dt; if (crouch > 0 && (crouch -= dt) <= 0) Launch(Mathf.Max(feet.y, Mathf.Min(leapFrom, feet.y + .4f))); /* descendue d'une marche pendant l'élan : elle saute quand même de là où l'on a appuyé */
             if (Hop <= 0) return; hopV -= Gravity * dt; Hop += (hopV + Gravity * dt / 2) * dt; if (Hop > 0) return; float fall = -hopV; if (over && feet.y > leapY - .4f) { if (!Manual) Prefs.Learn("gap"); Sfx.Arpeggio(.05f, .15f, .22f, 784, 1047); } cling = over = false; Hop = hopV = 0; thud = fall * .3f; bones.Land(fall); Sfx.Note(150, 0, .12f, .35f); Sfx.Note(1760, .02f, .08f, .08f); rig.Kick(.15f);
             for (int i = 0; i < 9; i++) Emit(steamFx, feet + Vector3.up * .05f, new Vector3(Rnd(-1.4f, 1.4f), .15f, Rnd(-1.4f, 1.4f)), .3f, .6f, new Color(.72f, .65f, .56f, .28f));
             foreach (var f in foes) if (!f.Gone && f.Kind is Bug.Ant or Bug.Mouse && Stage.Flat(f.t.position, feet) < .85f && Mathf.Abs(f.At.y - feet.y) < .6f) { f.Stun(feet, stunTime); Sfx.Note(700, .05f, .15f, .3f, Wave.Triangle); } // retomber à côté d'une fourmi la renverse

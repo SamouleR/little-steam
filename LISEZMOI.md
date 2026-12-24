@@ -70,7 +70,7 @@ L'objet posé sur le plateau est celui qui sort du mur : une pile de crêpes don
 - **Plateau** (petit-déjeuner 1) : V le tourne jusqu'à la bonne ombre.
 - **Grille-pain** (petit-déjeuner 2) : V baisse la manette ; monter sur la tartine avant qu'elle saute, elle soulève Anis.
 - **Bols** (petit-déjeuner 3) : V fait sauter le bol du dessus sur la pile suivante ; plus la pile est haute, plus la marche est haute.
-- **Pains** (grand déjeuner 1) : garder V, ils gonflent et leur ombre aussi ; trop gonflé, un pain éclate et redevient petit.
+- **Four** (grand déjeuner 1) : garder V, il chauffe, les pains gonflent et leur ombre aussi ; trop gonflé, un pain éclate et redevient petit.
 - **Balance** (grand déjeuner 2) : V fait grossir le pain, son plateau descend et l'autre monte. Anis pèse aussi un peu.
 - **Robinet** (grand déjeuner 3) : V l'ouvre, l'eau alourdit la balance ; V le ferme au bon moment. Trop plein, le verre se vide.
 - **Sucre** (goûter 1) : garder X, il fond jusqu'au chemin.
@@ -87,7 +87,7 @@ L'objet posé sur le plateau est celui qui sort du mur : une pile de crêpes don
 - `Theme.cs` : l'ambiance de chaque repas (couleurs, lumière, heure, nappe, objets). `Food.cs` : la nourriture en 3D. `Lively.cs` : les objets qui apparaissent, se balancent et sautent de joie. `TeapotRig.cs` : l'ossature et les mouvements d'Anis.
 - `Kitchen.cs` : la pièce, les tables, la vaisselle et la lampe. `Furniture.cs` : cuisinière, four, frigo, évier, vaisselier, placards et aliments.
 - `Book.cs` : le livre en 3D (couverture, feuilles qui se courbent, onglets). `Carnet.cs` : la nappe et ce qui entoure le livre. Le texte des pages est dans `Ui.cs`.
-- `Loading.cs` : l'écran de chargement (Anis poursuivie par la fourmi et la souris) et ses conseils. Ses images sont dans `Resources/Chargement` ; le test `PhotosDeChargement` les refait. Le grand « Niveau terminé ! » est dans `Ui.cs` (`EndCard`).
+- `Loading.cs` : l'écran de chargement (Anis poursuivie par la fourmi et la souris). Ses images sont dans `Resources/Chargement` ; le test `PhotosDeChargement` les refait. Le grand « Niveau terminé ! » est dans `Ui.cs` (`EndCard`).
 - `Trophy.cs` : les grands titres de fin en 3D (« Niveau terminé ! », « Livre terminé ! »).
 - `Relief.cs` : lettres, boutons, cadres, icônes et pointeur en volume. Leurs images sont dans `Resources/Relief` ; le test `PhotosDeRelief` les refait.
 - Musique : cinq morceaux originaux dans `Resources/Musique`, composés par `Travail/outils/musique.js` (`node musique.js` les refait).

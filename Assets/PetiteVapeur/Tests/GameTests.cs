@@ -14,6 +14,9 @@ namespace PetiteVapeur.Tests
     public class GameTests
     {
         const float Dt = 1 / 60f; Game g;
+        /// Les essais tournent en silence : rien ne sort des haut-parleurs.
+        [OneTimeSetUp] public void Mute() => AudioListener.volume = 0;
+        [OneTimeTearDown] public void Unmute() => AudioListener.volume = 1;
         static readonly int[] Ids = { 0, 1, 2, 3 };
 
         /// Rien ne mène à la sortie tant que tout n'est pas réglé ; chaque départ a une solution, et chaque sucre un chemin.
@@ -71,7 +74,7 @@ namespace PetiteVapeur.Tests
                     }
                     Assert.IsTrue(tools.Where(p => p.tool == Tool.Plate).All(p => p.built), $"{L.name}, table {k + 1} : le chemin ne s'est pas construit"); To(g.Feet.x, -6.3f); var lift = g.Board.Toasters(k); if (lift.Count > 0) { To(lift[0].at.x, -6.3f); while (lift.Any(p => p.clock > 0)) g.Step(Dt); while (!g.Use()) g.Step(Dt); Assert.Greater(lift[0].clock, 0, "le grille-pain ne s'allume pas"); }
                     var path = Stage.Route(L, k, Stage.Around(L, k, secret), q.x, q.y); To(ox + (path[0].x < 0 ? -5.5f : 5.5f), -6.3f); To(ox + (path[0].x < 0 ? -5.5f : 5.5f), -1.8f); To(ox + path[0].x, -1.8f); Go(() => Vector3.forward, () => g.Feet.z > Stage.Lane - .01f, "vers le mur");
-                    for (int v = 0; v < path.Count; v++) { var n = path[v]; if (v > 0 && Stage.Leaps(path[v - 1], n) && !g.Won) Assert.IsTrue(g.Jump(), $"pas de saut vers {n}"); if (!g.Won) Go(() => new Vector3(Mathf.Clamp((ox + n.x - g.Feet.x) * 12, -1, 1), 0, 0), () => Mathf.RoundToInt((g.Feet.x - ox) / Stage.Dx) == Mathf.RoundToInt(n.x / Stage.Dx) && Mathf.Abs(g.Feet.y - n.y) < .13f && g.Hop == 0, $"sur l'ombre vers {n}"); } front = false; if (start > 0) Debug.Log($"Minuteur {L.name}, table {k + 1} : {g.Clock - start:0.0} s sur {t.time}");
+                    for (int v = 0; v < path.Count; v++) { var n = path[v]; if (v > 0 && Stage.Leaps(path[v - 1], n) && !g.Won) { Assert.IsTrue(g.Jump(), $"pas de saut vers {n}"); while (g.Hop <= 0) g.Step(Dt); } if (!g.Won) Go(() => new Vector3(Mathf.Clamp((ox + n.x - g.Feet.x) * 12, -1, 1), 0, 0), () => Mathf.RoundToInt((g.Feet.x - ox) / Stage.Dx) == Mathf.RoundToInt(n.x / Stage.Dx) && Mathf.Abs(g.Feet.y - n.y) < .13f && g.Hop == 0, $"sur l'ombre vers {n}"); } front = false; if (start > 0) Debug.Log($"Minuteur {L.name}, table {k + 1} : {g.Clock - start:0.0} s sur {t.time}");
                     if (q.last) { if (k < L.tables.Length - 1) Go(() => Vector3.right, () => g.Feet.x > ox + Stage.Pitch - Stage.Edge && g.Feet.y < .01f, "vers la table suivante"); continue; }
                     float dir = path[0].x > q.x ? 1 : -1; Go(() => new Vector3(dir, 0, 0), () => g.Feet.y < .01f, "redescendre"); Go(() => Vector3.back, () => g.Feet.z < -1.8f, "s'écarter du mur");
                 }
@@ -348,6 +351,19 @@ namespace PetiteVapeur.Tests
                 case 23: { var c = Of(Make.Spin); Assert.IsTrue(c.run); float a = c.angle; Run(1); Assert.AreNotEqual(a, c.angle, "il doit tourner seul"); At(c); while (c.notch % 8 != 0 || Mathf.Abs(Mathf.DeltaAngle(c.angle, 0)) > 8) g.Step(Dt); Do(); Run(2); Assert.IsTrue(c.built, "collé au bon moment"); yield return See(); Set(Of(Make.Syrup)); Run(1.5f); Assert.IsTrue(g.Board.Ready(k)); yield return See(); break; }
                 case 31: { Set(g.Board.plates.First(p => p.table == k && p.Make == Make.Turn)); Assert.IsFalse(Of(Make.Still).built); Set(lamp); Run(1.5f); Assert.IsTrue(g.Board.Ready(k)); yield return See(); break; }
                 default: { Set(lamp); var t = g.Board.plates.First(p => p.table == k && p.Make == Make.Turn); Set(t, 2); yield return See(); Assert.IsTrue(g.Seals(t)); Assert.IsTrue(g.Jet()); Run(1.5f); Assert.IsTrue(Of(Make.Wax).built, "la cire doit tenir"); Assert.IsFalse(t.built); while (!t.built) { while (!g.Blow()) g.Step(Dt); do g.Step(Dt); while (t.Busy); } Run(1.5f); Assert.IsTrue(Of(Make.Wax).built); yield return See(); if (step == 3) { Set(Of(Make.Mirror)); Run(1.5f); yield return See(); } Assert.IsTrue(g.Board.Ready(k), "crans " + string.Join(",", g.Board.State(k)) + " construits " + string.Join(",", g.Board.plates.Where(p => p.table == k).Select(p => p.Make + ":" + p.built + p.busy))); break; }
+            }
+        }
+
+        /// Les étagères à sucre détachées du chemin : on n'y arrive qu'en sautant. Photos du four, froid puis chaud.
+        [UnityTest] public IEnumerator LeFourEtLesSucresASauter()
+        {
+            yield return Boot(); foreach (var (i, k, x, y, from) in new[] { (1, 0, -3.2f, 2.02f, -1.95f), (1, 1, -2.7f, 1.88f, -1.45f), (2, 0, -2.9f, 2.1f, -1.6f), (2, 2, -2.62f, 2.03f, -1.35f), (3, 0, -2.62f, 2.06f, -1.35f) })
+            {
+                g.Play(i); g.Invincible = true; g.Goto(k); g.Step(Dt); float ox = k * Stage.Pitch; g.GetComponent<Ui>().Quiet(); if (k == 0) { g.Rig.Aim(0, 14); yield return Shot($"four{i + 1}_froid"); }
+                if (i == 1) { var p = g.Board.plates.First(q => q.table == k && q.Make == Make.Bread); g.Put(new Vector3(p.at.x, 0, -6.3f)); g.Step(Dt); g.Blow(); for (int n = 0; n < 10; n++) g.Step(Dt); g.Rig.Aim(0, 14); yield return Shot($"four{k + 1}_chaud"); }
+                g.Board.Solve(); for (int n = 0; n < 150; n++) g.Step(Dt); float low = g.Board.Below(new Vector3(from + ox, y - .15f, Stage.Lane)); string at = $"{Levels.All[i].name}, table {k + 1}"; Assert.Greater(low, 1, at + " : pas de chemin");
+                g.Put(new Vector3(from + ox, low, Stage.Lane)); int before = g.Sugars; g.Step(Dt); g.Rig.Aim(0, 13); yield return Shot($"sucre{i + 1}{k + 1}_saut"); for (int n = 0; n < 40; n++) { g.AutoWalk = Vector3.left; g.Step(Dt); } Assert.AreEqual(before, g.Sugars, at + " : attrapé sans sauter"); g.Put(new Vector3(from + ox, low, Stage.Lane)); g.Step(Dt);
+                bool up = false; for (int n = 0; n < 120 && g.Sugars == before; n++) { g.AutoWalk = Vector3.left; if (!up && g.Feet.x - ox < x + 1.1f) { up = true; g.Jump(); } g.Step(Dt); } g.AutoWalk = Vector3.zero; Assert.AreEqual(before + 1, g.Sugars, $"{at} : saut raté, Anis en {g.Feet}");
             }
         }
 

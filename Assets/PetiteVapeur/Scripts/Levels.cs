@@ -110,16 +110,16 @@ namespace PetiteVapeur
                 new Table { start = new[] { 2, 0, 3, 0 }, foes = new[] { A(-3.6f, -2.6f, 5, -2.6f) },
                     shelves = new[] { P(2.8f, 7f, 2.6f), P(.4f, 1.4f, 1.47f) },
                     stands = new[] { new Stand(-2.05f, -4.5f).Bowl(1), new Stand(-1.15f, -4.5f).Bowl(2), new Stand(-.25f, -4.5f).Bowl(3), new Stand(1.05f, -4.5f).Toast(1.47f, 2.6f, 11) } } } },
-            new Level { name = "Le grand déjeuner", tip = "Garde V devant un pain : il gonfle, et son ombre grandit avec lui.",
-                sugar = new[] { new Vector4(-2.7f, 1.82f, -.32f, 0), new Vector4(-2.4f, 1.82f, -.32f, 1), new Vector4(3.6f, 2.2f, -.32f, 2) },
+            new Level { name = "Le grand déjeuner", tip = "Garde V devant un four : il chauffe, le pain gonfle, et son ombre aussi.",
+                sugar = new[] { new Vector4(-3.2f, 2.02f, -.32f, 0), new Vector4(-2.7f, 1.88f, -.32f, 1), new Vector4(3.6f, 2.2f, -.32f, 2) },
                 tables = new[] {
                 new Table { start = new[] { 3, 2 }, foes = new[] { A(-3.6f, -2.6f, 5, -2.6f), M(5.5f, -7, -1, -7) },
-                    shelves = new[] { P(4.18f, 7f, 2.8f), P(-2.15f, .46f, 1.55f), P(-3.1f, -2.4f, 1.82f) },
+                    shelves = new[] { P(4.18f, 7f, 2.8f), P(-2.15f, .46f, 1.55f), P(-3.55f, -2.8f, 2.02f) },
                     stands = new[] {
                         new Stand(-2.03f, -4.5f, P(-.69f, 0, .26f, .47f), P(-.23f, 0, .26f, .64f), P(.23f, 0, .26f, .81f), P(.69f, 0, .26f, .98f)).Bread(),
                         new Stand(1.16f, -4.5f, P(-.69f, 0, .26f, 1.24f), P(-.23f, 0, .26f, 1.4f), P(.23f, 0, .26f, 1.55f), P(.69f, 0, .26f, 1.69f)).Bread() } },
                 new Table { start = new[] { 4, 3 }, foes = new[] { A(-3.6f, -2.6f, 5, -2.6f) },
-                    shelves = new[] { P(4.4f, 7f, 2.35f), P(-1.65f, -.2f, 1.4f), P(1.6f, 2.6f, 1.85f), P(-2.7f, -2f, 1.82f) },
+                    shelves = new[] { P(4.4f, 7f, 2.35f), P(-1.65f, -.2f, 1.4f), P(1.6f, 2.6f, 1.85f), P(-3.05f, -2.3f, 1.88f) },
                     stands = new[] {
                         new Stand(-1.8f, -4.5f, P(-.69f, 0, .26f, .47f), P(-.23f, 0, .26f, .64f), P(.23f, 0, .26f, .81f), P(.69f, 0, .26f, .98f)).Bread(),
                         new Stand(1.05f, -4.5f).Weigh(2, 1.6f, 2.1f) } },
@@ -127,10 +127,10 @@ namespace PetiteVapeur
                     shelves = new[] { P(4.6f, 7f, 2.05f), P(-3.4f, -2.4f, .63f), P(-.6f, 0f, 1.1f), P(1.8f, 2.8f, 1.55f), P(3.2f, 4f, 2.2f) },
                     stands = new[] { new Stand(-1.45f, -4.5f).Weigh(1, .38f, .88f), new Stand(1.15f, -4.5f).Weigh(3, 1.3f, 1.8f, true) } } } },
             new Level { name = "L'heure du goûter", tip = "Un jet brûlant (X) fait fondre le sucre. Juste assez, pas trop !",
-                sugar = new[] { new Vector4(-2.6f, 1.82f, -.32f, 0), new Vector4(.85f, 1.72f, -.32f, 1), new Vector4(-1.95f, 1.82f, -.32f, 2) },
+                sugar = new[] { new Vector4(-2.9f, 2.1f, -.32f, 0), new Vector4(.85f, 1.72f, -.32f, 1), new Vector4(-2.62f, 2.03f, -.32f, 2) },
                 tables = new[] {
                 new Table { start = new[] { 3, 4 }, foes = new[] { B(-3.4f, -2.4f, 4.6f, -2.4f), M(5.5f, -7, -1, -7) },
-                    shelves = new[] { P(2.22f, 7f, 3.1f), P(-3f, -2.2f, 1.82f) },
+                    shelves = new[] { P(2.22f, 7f, 3.1f), P(-3.3f, -2.5f, 2.1f) },
                     stands = new[] {
                         new Stand(-1.9f, -4.5f, P(-.69f, 0, .26f, .47f), P(-.23f, 0, .26f, .64f), P(.23f, 0, .26f, .81f), P(.69f, 0, .26f, .98f)).Sugar(),
                         new Stand(.25f, -4.5f, P(-.92f, 0, .26f, 1.12f), P(-.46f, 0, .26f, 1.28f), P(0, 0, .26f, 1.44f), P(.46f, 0, .26f, 1.6f), P(.92f, 0, .26f, 1.76f)).Sugar() } },
@@ -140,15 +140,15 @@ namespace PetiteVapeur
                         new Stand(-1.9f, -4.5f, P(-.69f, 0, .26f, .47f), P(-.23f, 0, .26f, .64f), P(.23f, 0, .26f, .81f), P(.69f, 0, .26f, .98f)).Sugar(),
                         new Stand(.25f, -4.5f, P(-.92f, 0, .26f, 1.12f), P(-.46f, 0, .26f, 1.28f), P(0, 0, .26f, 1.44f), P(.46f, 0, .26f, 1.6f), P(.92f, 0, .26f, 1.76f)).Syrup(P(-.98f, -.6f, .2f, 1.03f), P(-.6f, -.6f, .2f, 1.05f), P(-.22f, -.6f, .2f, 1.07f)).Or(1).At(.4f, -7.2f) } },
                 new Table { start = new[] { 6, 1 }, foes = new[] { A(-4.5f, -2.4f, 5.5f, -2.4f), B(-3.4f, -2.7f, 4.6f, -2.7f) },
-                    shelves = new[] { P(4.18f, 7f, 2.8f), P(-1.59f, .46f, 1.57f), P(-2.25f, -1.65f, 1.82f) },
+                    shelves = new[] { P(4.18f, 7f, 2.8f), P(-1.59f, .46f, 1.57f), P(-3f, -2.24f, 2.03f) },
                     stands = new[] {
                         new Stand(-1.76f, -4.5f, P(-.69f, -.01f, .25f, .47f), P(-.23f, -.01f, .28f, .64f), P(.23f, .02f, .27f, .81f), P(.69f, .2f, .26f, .98f)).Spin(),
                         new Stand(1.16f, -4.5f, P(-.69f, 0, .26f, 1.24f), P(-.23f, 0, .26f, 1.4f), P(.23f, 0, .26f, 1.55f), P(.69f, 0, .26f, 1.69f)).Syrup(P(-.4f, -.6f, .22f, .5f), P(.1f, -.6f, .22f, .72f), P(.6f, -.6f, .22f, .5f)).At(.4f, -7.2f) } } } },
             new Level { name = "Le dîner aux lampes", tip = "V pousse la bougie : quand la lumière bouge, l'ombre bouge aussi.",
-                sugar = new[] { new Vector4(-1.95f, 1.82f, -.32f, 0), new Vector4(0, 2.35f, -.32f, 1), new Vector4(1.7f, 3.35f, -.32f, 2) },
+                sugar = new[] { new Vector4(-2.62f, 2.06f, -.32f, 0), new Vector4(0, 2.35f, -.32f, 1), new Vector4(1.7f, 3.35f, -.32f, 2) },
                 tables = new[] {
                 new Table { start = new[] { 0, 5, 3 }, foes = new[] { A(-3.6f, -2.6f, 5, -2.6f), W(-3, -3, 3.5f, -3), M(5.5f, -7, 0, -7) }, lamp = P(1.2f, 2.4f, -2.4f, -1.2f, 0),
-                    shelves = new[] { P(2.03f, 7f, 2.7f), P(-1.59f, .08f, 1.6f), P(-2.25f, -1.65f, 1.82f) },
+                    shelves = new[] { P(2.03f, 7f, 2.7f), P(-1.59f, .08f, 1.6f), P(-3f, -2.24f, 2.06f) },
                     stands = new[] {
                         new Stand(-1.76f, -4.5f, P(-.69f, -.01f, .25f, .47f), P(-.23f, -.01f, .28f, .64f), P(.23f, .02f, .27f, .81f), P(.69f, .2f, .26f, .98f)).Still(),
                         new Stand(.34f, -4.5f, P(-.3f, 1.236f, .152f, .95f, 1.71f, .06f)) } },

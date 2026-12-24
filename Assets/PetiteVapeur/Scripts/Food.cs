@@ -158,6 +158,22 @@ namespace PetiteVapeur
                 for (int k = 0; k < 3; k++) Ball(b, Mat("F3DDB0", .1f), V((k - 1) * r * .42f, e * .93f, 0), V(.022f, .016f, r * .34f), Quaternion.Euler(0, 24, 0)); if (i == c - 1) for (int k = 0; k < 9; k++) { float a = k * 2.4f; Ball(b, Mat("FBEFD2", .3f), V(Mathf.Cos(a) * r * (.2f + .05f * k), e * (1 - .012f * k), Mathf.Sin(a) * r * (.2f + .05f * k)), V(.016f, .01f, .024f), Quaternion.Euler(0, a * 50, 0)); }
             }
         }
+        /// Four de comptoir en émail, vitré devant et derrière : la lampe éclaire les pains à travers. w : demi-largeur intérieure, h : hauteur intérieure.
+        public static Transform Oven(Transform p, float w, float h, out Light glow)
+        {
+            var o = N(p, "Four", default); var body = Mat("F1E6CC", .75f); var red = Mat("B8352B", .7f); var steel = Mat("C6CCD0", .8f, .85f); const float z = .44f, t = .09f; float W = w + t / 2;
+            Kitchen.Block(o, body, V(0, .045f, 0), V(w * 2 + t * 2, .09f, z * 2 + .06f), .03f, 1); Kitchen.Block(o, Art.Ink, V(0, .092f, 0), V(w * 2 - .02f, .012f, z * 2 - .06f), .004f);
+            foreach (int a in new[] { -1, 1 }) { Kitchen.Block(o, body, V(a * W, h / 2 + .06f, 0), V(t, h, z * 2 + .04f), .03f, 2); Kitchen.Block(o, Mat("2A2622", .5f), V(a * (w - .004f), h / 2 + .06f, 0), V(.012f, h - .06f, z * 2 - .06f), .004f); for (int k = 0; k < 2; k++) P(o, Shapes.Cylinder(.012f, .012f, z * 2 - .1f, 10), steel, V(a * (w - .01f), h * (.42f + .3f * k), -z + .05f), One, Quaternion.Euler(90, 0, 0)); }
+            Kitchen.Block(o, body, V(0, h + .17f, 0), V(w * 2 + t * 2, .22f, z * 2 + .06f), .05f, 4); Kitchen.Block(o, red, V(0, h + .29f, 0), V(w * 2 + t * 2 + .04f, .045f, z * 2 + .1f), .02f, 5);
+            for (int k = 0; k < 3; k++) { var q = V(-w + .24f + k * .26f, h + .165f, -z - .03f); P(o, Shapes.Lathe(24, 0, 0, .085f, 0, .08f, .02f, .062f, .03f, .056f, .075f, 0, .08f), Art.Brass, q, One, Quaternion.Euler(-90, 0, 0)); Kitchen.Block(o, Art.Ink, q + V(0, .03f, -.08f), V(.012f, .045f, .008f), .002f); }
+            var c = V(w - .26f, h + .165f, -z - .03f); P(o, Shapes.Lathe(32, 0, 0, .1f, 0, .1f, .03f, .086f, .035f, .086f, .026f, 0, .026f), Art.Brass, c, One, Quaternion.Euler(-90, 0, 0)); P(o, Shapes.Cylinder(.084f, .084f, .004f, 32), Mat("FBF6E8", .5f), c + V(0, 0, -.026f), One, Quaternion.Euler(-90, 0, 0)); Kitchen.Block(o, red, c + V(.016f, .02f, -.036f), V(.012f, .06f, .006f), .002f);
+            // porte vitrée : cadre d'acier et poignée de laiton
+            foreach (int a in new[] { -1, 1 }) Kitchen.Block(o, steel, V(a * (w - .03f), h / 2 + .08f, -z - .03f), V(.11f, h - .04f, .06f), .02f); foreach (float y in new[] { .07f, h + .02f }) Kitchen.Block(o, steel, V(0, y, -z - .03f), V(w * 2 + .05f, .11f, .06f), .02f);
+            P(o, Shapes.Tube(.03f, .03f, V(-w * .62f, h + .02f, -z - .03f), V(-w * .62f, h + .02f, -z - .16f), V(w * .62f, h + .02f, -z - .16f), V(w * .62f, h + .02f, -z - .03f)), Art.Brass, default);
+            // résistances rougies, devant et derrière les pains
+            foreach (float b in new[] { -.36f, .36f }) P(o, Shapes.Cylinder(.014f, .014f, w * 2 - .1f, 12), Art.Flame, V(w - .05f, .125f, b), One, Quaternion.Euler(0, 0, 90));
+            glow = Models.Node("Chaleur", o, V(0, .3f, -.36f)).gameObject.AddComponent<Light>(); glow.type = LightType.Point; glow.range = 1.9f; glow.color = Palette.Hex("FF7A2A"); glow.intensity = 2; glow.shadows = LightShadows.None; Kitchen.Layers(glow, Kitchen.NearLayer); return o;
+        }
         /// Pain de sucre nappé de glaçage : il fond au jet brûlant.
         public static void SugarLoaf(Transform t, float r, float h, int n)
         {

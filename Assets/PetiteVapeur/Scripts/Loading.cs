@@ -8,7 +8,6 @@ namespace PetiteVapeur
     /// Les images de Resources/Chargement sont des photos des vrais modèles, prises par le test « PhotosDeChargement ».
     public class Loading : MonoBehaviour
     {
-        static readonly string[] Tips = { "Quand l'ombre est juste, le chemin sort du mur.", "Cache-toi derrière un plateau : la fourmi perd ta trace.", "Souffle sur le scarabée avant de lancer le jet.", "La souris vole tes éclats d'or. Reprends-les !", "Chaque cloche dorée te rend une vapeur.", "Les éclats d'or montrent le bon chemin." };
         /// Images par course, et place des pieds dans chaque image (depuis le bas).
         public const int Frames = 16; public const float Foot = .1f;
         public float Goal; public PanelSettings Panel { get; private set; } public float Shown { get; private set; } public bool Full => Shown >= 1 && time > 2.8f;
@@ -28,8 +27,7 @@ namespace PetiteVapeur
             Panel = Instantiate(Resources.Load<PanelSettings>("PVPanel")); Panel.referenceResolution = new Vector2Int(1280, 720); Panel.sortingOrder = 100; var doc = gameObject.AddComponent<UIDocument>(); doc.panelSettings = Panel; root = doc.rootVisualElement; Fit(root);
             scene = Box(root); Fit(scene); scene.style.backgroundColor = Palette.Hex("4A2C18"); scene.style.overflow = Overflow.Hidden; scene.generateVisualContent += Draw;
             var logo = Box(scene); logo.style.position = Position.Absolute; logo.style.left = 30; logo.style.top = 18; logo.style.width = 408; logo.style.height = 272; logo.style.backgroundImage = Resources.Load<Texture2D>("Icones/logo"); logo.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
-            var low = Box(scene, true); low.style.position = Position.Absolute; low.style.left = 48; low.style.right = 48; low.style.bottom = 30; low.style.alignItems = Align.FlexEnd; low.style.justifyContent = Justify.SpaceBetween;
-            var tip = Box(low); Relief.Clay(tip, Palette.Hex("FFF9EC"), 26); tip.style.paddingLeft = tip.style.paddingRight = 24; tip.style.paddingTop = tip.style.paddingBottom = 12; tip.Add(Word(Tips[Random.Range(0, Tips.Length)], 23, Palette.Hex("8E1F18"), 0, 640));
+            var low = Box(scene, true); low.style.position = Position.Absolute; low.style.left = 48; low.style.right = 48; low.style.bottom = 30; low.style.alignItems = Align.FlexEnd; low.style.justifyContent = Justify.FlexEnd;
             var right = Box(low); right.style.width = 400; var line = Box(right, true); line.style.justifyContent = Justify.SpaceBetween; line.style.alignItems = Align.FlexEnd; var word = Box(line, true); foreach (char ch in "Chargement") { var c = Word(ch.ToString(), 38, Color.white, 3); c.style.marginRight = 4; word.Add(c); letters.Add(c); }
             percent = Word("0", 38, Palette.Hex("FFD978"), 3); line.Add(percent);
             var bar = Box(right); bar.style.height = 24; bar.style.marginTop = 4; Relief.Clay(bar, Palette.Hex("6B452D"), 15); bar.style.height = 30; bar.style.paddingLeft = bar.style.paddingRight = 5; bar.style.justifyContent = Justify.Center;

@@ -40,7 +40,7 @@ namespace PetiteVapeur
         {
             var k = Models.Node("Cuisine", parent).gameObject.AddComponent<Kitchen>(); k.room = room; Layers(room, WallLayer | NearLayer | HeroLayer | OffLayer); k.Walls(); for (int i = 0; i < 3; i++) k.Table(i * PetiteVapeur.Stage.Pitch, i); k.Furnish(); k.LampSet(); return k;
         }
-        static void Layers(Light l, uint mask) => l.GetUniversalAdditionalLightData().renderingLayers = mask;
+        public static void Layers(Light l, uint mask) => l.GetUniversalAdditionalLightData().renderingLayers = mask;
         public static void Tag(Transform t, uint layer) { foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask = layer; }
         static Vector3 V(float x, float y, float z) => new(x, y, z);
         /// Petite lumière d'un défi : un faisceau, ou une flamme si angle vaut 0.

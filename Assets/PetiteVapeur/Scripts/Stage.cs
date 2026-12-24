@@ -240,7 +240,7 @@ namespace PetiteVapeur
         /// Un obstacle cache-t-il la vue en ce point ?
         public bool Solid(Vector3 p)
         {
-            foreach (var a in plates) if (p.y < 1.7f && Flat(a.s.apart ? new Vector3(a.table * Pitch + a.s.x, 0, a.s.z) : a.at, p) < .85f) return true;
+            foreach (var a in plates) if (a.Make == Make.Bread) { if (p.y < 1.7f && Mathf.Abs(a.at.x - p.x) < 1.42f && Mathf.Abs(a.at.z - p.z) < .66f) return true; } /* le four est large et peu profond */ else if (p.y < 1.7f && Flat(a.s.apart ? new Vector3(a.table * Pitch + a.s.x, 0, a.s.z) : a.at, p) < .85f) return true;
             int k = Zone(p.x); foreach (var s in L.tables[k].shelves) if (s.Length > 2 && p.z > -.95f && p.y > s[2] - .16f && p.y < s[2] && p.x > k * Pitch + s[0] && p.x < k * Pitch + s[1]) return true; return p.z > 0;
         }
         /// Un souffle sur un mécanisme : il avance d'un cran, et entraîne ceux qui lui sont reliés.
@@ -322,7 +322,7 @@ namespace PetiteVapeur
             if (p.tool == Tool.Plate && p.s.Weighs) { Sway(p); return; } if (p.casts != null) { for (int i = 0; i < p.casts.Length; i++) foreach (var c in p.casts[i]) c.shadowCastingMode = p.Make == Make.Mirror ? i == 0 ? p.notch % 2 == 0 ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.Off : p.notch % 2 == 0 ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On : i == p.notch % 3 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off; if (p.Make == Make.Mirror) { foreach (var c in p.casts[0]) c.enabled = p.notch % 2 == 0; if (p.glow) p.glow.intensity = p.notch % 2 == 0 ? 34 : 0; } }
             if (p.Slides) { if (p.slab) { p.slab.localPosition = new Vector3(p.slab.localPosition.x, p.angle, 0); p.slab.gameObject.SetActive(p.angle > .02f); } if (p.Make == Make.Toast) { if (p.tr) p.tr.localPosition = Vector3.up * p.s.Tall(p.angle); if (p.lever) p.lever.localPosition = new Vector3(p.lever.localPosition.x, p.s.Tall(p.s.low) - .36f + .22f * Mathf.InverseLerp(p.s.low, p.s.high, p.angle), 0); } return; }
             if (p.tool == Tool.Lamp) { p.at.x = p.table * Pitch + p.angle; return; } if (!p.tr) return;
-            if (p.tool == Tool.Plate && p.s.Swells) { p.tr.localScale = p.s.Scale(p.angle); return; } if (p.tool == Tool.Plate) { p.tr.localRotation = Quaternion.Euler(0, p.angle, 0); return; } if (L.tables[p.table].caramel) { Flow(p); return; }
+            if (p.tool == Tool.Plate && p.s.Swells) { p.tr.localScale = p.s.Scale(p.angle); if (p.glow) p.glow.intensity = p.busy ? 5.5f : 2; return; } if (p.tool == Tool.Plate) { p.tr.localRotation = Quaternion.Euler(0, p.angle, 0); return; } if (L.tables[p.table].caramel) { Flow(p); return; }
             p.tr.localRotation = Quaternion.Euler(0, p.angle * 400, 0); if (p.rise) { p.rise.localPosition = new Vector3(p.rise.localPosition.x, p.angle, 0); foreach (Transform r in p.rise) if (r.name == "Tige") r.localScale = new Vector3(1, 4.95f - p.angle, 1); }
         }
 
@@ -466,8 +466,8 @@ namespace PetiteVapeur
             if (p.Make == Make.Spin) { var c = Models.Node("Caramel", root, p.at + new Vector3(1.05f, 0, -.8f)); Food.ToffeePot(c); Kitchen.Tag(c, Kitchen.NearLayer); }
             var one = Vector3.one; if (p.s.Swells)
             {
-                var d = Models.Node(p.Make == Make.Bread ? "Pains" : "Sucre", root, p.at); if (p.Make == Make.Bread) { Models.Part(d, Shapes.Lathe(64, 0, 0, .98f, 0, 1.02f, .03f, 1.02f, .07f, .98f, .1f, 0, .1f), Food.Mat("C9B79C", .25f), default, one); Models.Part(d, Shapes.Cylinder(.9f, .9f, .006f, 56), Food.Mat("F4EDDD", .08f), new Vector3(0, .1f, 0), one); } else { Food.Dish(d, default, 1.02f); Models.Part(d, Shapes.Ring(1.02f, .012f, 360, 72), Art.Gold, Vector3.up * .152f, one); }
-                p.tr = Models.Node("Taille", d, new Vector3(0, .1f, 0)); int c = 0; foreach (var v in p.s.parts) { var t = Models.Node("Pile", p.tr, new Vector3(v[0], 0, v[1])); t.localRotation = Quaternion.Euler(0, c * 97, 0); if (p.Make == Make.Bread) Food.Buns(t, v[2], v[3] - .1f, c); else Food.SugarLoaf(t, v[2], v[3] - .1f, c); c++; } Pose(p); Kitchen.Tag(d, Kitchen.NearLayer); return;
+                var d = Models.Node(p.Make == Make.Bread ? "Pains" : "Sucre", root, p.at); Transform oven = null; if (p.Make == Make.Bread) { float top = 0; foreach (var v in p.s.parts) top = Mathf.Max(top, v[3]); oven = Food.Oven(d, 1.17f, top * 1.2f + .06f, out p.glow); } else { Food.Dish(d, default, 1.02f); Models.Part(d, Shapes.Ring(1.02f, .012f, 360, 72), Art.Gold, Vector3.up * .152f, one); }
+                p.tr = Models.Node("Taille", d, new Vector3(0, .1f, 0)); int c = 0; foreach (var v in p.s.parts) { var t = Models.Node("Pile", p.tr, new Vector3(v[0], 0, v[1])); t.localRotation = Quaternion.Euler(0, c * 97, 0); if (p.Make == Make.Bread) Food.Buns(t, v[2], v[3] - .1f, c); else Food.SugarLoaf(t, v[2], v[3] - .1f, c); c++; } Pose(p); Kitchen.Tag(d, Kitchen.NearLayer); if (oven) foreach (var q in oven.GetComponentsInChildren<Renderer>()) q.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; /* seul le pain fait de l'ombre */ return;
             }
             var b = Models.Node("Plateau tournant", root, p.at); Models.Part(b, Shapes.Lathe(64, 0, 0, .9f, 0, .9f, .035f, .8f, .045f), Art.Brass, default, one);
             for (int i = 0; i < 8; i++) { var q = Quaternion.Euler(0, i * 45, 0); Models.Part(b, Shapes.Ball, Art.Gold, q * new Vector3(0, .03f, -1.0f), new Vector3(.035f, .02f, .035f)); }

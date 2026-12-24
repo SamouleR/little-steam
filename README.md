@@ -28,7 +28,7 @@ Un jeu de puzzle 3D original, fait avec Unity. Dans une cuisine réaliste, **Ani
 | Recette | Moment | Sa mécanique | Ce qui sort du mur |
 |---|---|---|---|
 | 1. Le petit-déjeuner | 8 h | **Apprendre les ombres** : un plateau à tourner, un grille-pain qui soulève Anis, des bols à empiler | Tartines grillées, crêpes |
-| 2. Le grand déjeuner | 12 h 30 | **Jouer avec le poids** : des pains à gonfler, une balance à équilibrer (Anis pèse aussi), un robinet à fermer à temps | Brioche dorée, plateaux de porcelaine |
+| 2. Le grand déjeuner | 12 h 30 | **Jouer avec le poids** : des pains à faire gonfler au four, une balance à équilibrer (Anis pèse aussi), un robinet à fermer à temps | Brioche dorée, plateaux de porcelaine |
 | 3. L'heure du goûter | 16 h 30 | **Changer la matière** : du sucre à fondre, des sirops qui colorent la lumière, un présentoir à coller au caramel | Sucre glacé, gelée |
 | 4. Le dîner aux lampes | 20 h 30 | **Maîtriser la lumière** : une bougie à pousser, de la cire qui garde l'ombre, une cloche d'argent qui la retourne | Cierges, bougies, cire |
 
